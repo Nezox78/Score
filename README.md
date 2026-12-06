@@ -1,12 +1,14 @@
 # Score 🏆
 
 Application mobile (PWA) qui affiche les résultats sportifs du jour :
-foot (Ligue 1, Premier League, LaLiga, Serie A, Bundesliga, Ligue des champions, Ligue Europa),
-NBA, NFL, NHL et MLB.
+foot (Ligue 1, Ligue 2, Premier League, Championship, LaLiga, Serie A, Bundesliga, Eredivisie,
+Liga Portugal, Ligue des champions, Ligue Europa, Conference League), NBA, NFL, NHL et MLB.
 
 100 % HTML/CSS/JavaScript, sans serveur ni clé d'API : les scores viennent de l'API publique d'ESPN.
 
 ## Fonctionnalités
+- Onglet **Championnats** : classement complet et liste de toutes les équipes de chaque championnat
+- Page **équipe** : forme (5 derniers matchs), prochains matchs et tous les résultats de la saison
 - Tous les scores du jour regroupés par compétition, filtre par sport
 - Navigation jour par jour (‹ ›) ou via le calendrier (touchez la date)
 - Matchs en direct mis en évidence, actualisation automatique toutes les 60 s
