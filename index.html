@@ -278,7 +278,7 @@
 </nav>
 
 <script>
-const VERSION = 'v12'; // affichée en bas de l'écran pour vérifier qu'on a la dernière version
+const VERSION = 'v13'; // affichée en bas de l'écran pour vérifier qu'on a la dernière version
 // ============ Données : backend Supabase ============
 // La fonction Edge "scores" lit ESPN, range les données dans la base Supabase et les renvoie ici.
 const API = 'https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores';
@@ -400,10 +400,10 @@ const hasLive = () => Object.values(dayData.games).flat().some(g =>
   g.state === 'in' || (g.state === 'pre' && Math.abs(new Date(g.date) - Date.now()) < 2 * 60000));
 const refreshMs = () => hasLive() ? LIVE_MS : IDLE_MS;
 
-// Actualisation automatique (le serveur relit ESPN toutes les 30 s pour les matchs en direct)
+// Ancienne actualisation automatique désactivée : l'écran ne change que sur ⟳ ou en changeant de page
 function scheduleRefresh() {
   clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => route().name === 'matches' && !document.hidden && loadDay(), refreshMs());
+  // Plus d'actualisation automatique : on actualise avec le bouton ⟳
 }
 
 async function loadDay(force) {
@@ -461,7 +461,7 @@ function renderMatches(loading) {
           .map(g => gameHTML(g)).join('')}`).join('');
   }
   $('view').innerHTML = html;
-  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + (hasLive() ? ' · en direct : actualisation toutes les 30 s' : '') + ' · Données ESPN · ' + VERSION : '';
+  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + ' · Données ESPN · ' + VERSION : '';
 }
 
 // ============ Vue : liste des championnats ============
@@ -618,8 +618,7 @@ async function loadLive(force) {
     soon.map(g => gameHTML(g, { showDate: true, leagueName: leagueBy(g.league)?.name })).join('');
   $('view').innerHTML = html;
   $('foot').textContent = (d.syncedAt ? 'Mis à jour à ' + new Date(d.syncedAt).toLocaleTimeString('fr-FR') + ' · ' : '') +
-    'Actualisation automatique toutes les 30 s · Données ESPN · ' + VERSION;
-  liveTimerAll = setTimeout(() => !document.hidden && loadLive(), LIVE_MS);
+    'Touchez ⟳ pour actualiser · Données ESPN · ' + VERSION;
 }
 
 // ============ Traductions ============
@@ -769,9 +768,7 @@ async function refreshMatch(slug, id, token) {
   spin(false);
   const m = matchState.data;
   const live = m && (m.state === 'in' || (m.state === 'pre' && Date.parse(m.date) - Date.now() < 2 * 60000));
-  // En direct : la fiche se met à jour toute seule toutes les 30 s
-  if (live) matchTimer = setTimeout(() => { if (token === navToken && !document.hidden) refreshMatch(slug, id, token); }, LIVE_MS);
-  $('foot').textContent = m?.syncedAt ? `Mis à jour à ${new Date(m.syncedAt).toLocaleTimeString('fr-FR')}${live ? ' · actualisation toutes les 30 s' : ''} · Données ESPN · ${VERSION}` : '';
+  $('foot').textContent = m?.syncedAt ? `Mis à jour à ${new Date(m.syncedAt).toLocaleTimeString('fr-FR')}${live ? ' · touchez ⟳ pour actualiser' : ''} · Données ESPN · ${VERSION}` : '';
 }
 
 function drawMatch() {
@@ -1118,11 +1115,6 @@ $('chips').onclick = e => {
   clearTimeout(liveTimerAll);
   if (was === 'Live') loadDay(); else renderMatches();
 };
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
-  if (route().name === 'matches') loadDay();
-  else if (route().name === 'match' && matchState.data?.state === 'in') navigate();
-});
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Nouvelle version de l'app installée : on recharge une fois pour l'afficher tout de suite
