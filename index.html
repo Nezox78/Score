@@ -510,7 +510,7 @@ function navigate() {
   $('refresh').classList.toggle('hidden', r.name === 'leagues');
   $('nav-matches').classList.toggle('active', r.name === 'matches');
   $('nav-leagues').classList.toggle('active', r.name !== 'matches');
-  $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN via Supabase';
+  $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN via Supabase · version ' + VERSION;
   window.scrollTo(0, 0);
   if (r.name === 'matches') { setTitle('Matchs'); loadDay(); }
   else if (r.name === 'leagues') { setTitle('Championnats'); renderLeagues(); }
@@ -552,7 +552,17 @@ document.addEventListener('visibilitychange', () => {
   if (route().name === 'matches') loadDay();
 });
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+const VERSION = 'v10';
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // Nouvelle version de l'app installée : on recharge une fois pour l'afficher tout de suite
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  }).catch(() => {});
+}
 if (location.hash === '#/live') { filter = 'Live'; history.replaceState(null, '', '#/'); } // ancien lien
 navigate();
 </script>
