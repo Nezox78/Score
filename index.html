@@ -166,6 +166,7 @@
 </nav>
 
 <script>
+const VERSION = 'v11'; // affichée en bas de l'écran pour vérifier qu'on a la dernière version
 // ============ Données : backend Supabase ============
 // La fonction Edge "scores" lit ESPN, range les données dans la base Supabase et les renvoie ici.
 const API = 'https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores';
@@ -348,7 +349,7 @@ function renderMatches(loading) {
           .map(g => gameHTML(g)).join('')}`).join('');
   }
   $('view').innerHTML = html;
-  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + (hasLive() ? ' · en direct : actualisation toutes les 30 s' : '') + ' · Données ESPN' : '';
+  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + (hasLive() ? ' · en direct : actualisation toutes les 30 s' : '') + ' · Données ESPN · ' + VERSION : '';
 }
 
 // ============ Vue : liste des championnats ============
@@ -480,7 +481,7 @@ async function loadLive(force) {
     soon.map(g => gameHTML(g, { showDate: true, leagueName: leagueBy(g.league)?.name })).join('');
   $('view').innerHTML = html;
   $('foot').textContent = (d.syncedAt ? 'Mis à jour à ' + new Date(d.syncedAt).toLocaleTimeString('fr-FR') + ' · ' : '') +
-    'Actualisation automatique toutes les 30 s · Données ESPN';
+    'Actualisation automatique toutes les 30 s · Données ESPN · ' + VERSION;
   liveTimerAll = setTimeout(() => !document.hidden && loadLive(), LIVE_MS);
 }
 
@@ -552,7 +553,6 @@ document.addEventListener('visibilitychange', () => {
   if (route().name === 'matches') loadDay();
 });
 
-const VERSION = 'v10';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Nouvelle version de l'app installée : on recharge une fois pour l'afficher tout de suite
   const hadController = !!navigator.serviceWorker.controller;
