@@ -43,9 +43,19 @@ revoke all on all tables in schema score from anon, authenticated;
 -- Récupération automatique des scores
 create extension if not exists pg_net with schema extensions;
 create extension if not exists pg_cron;
-select cron.schedule('score-sync-today', '30 seconds', $$
+-- Relecture complète du jour toutes les 15 minutes
+select cron.schedule('score-sync-today', '*/15 * * * *', $$
   select net.http_get('https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores?action=day&refresh=1&date='
-    || to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD'), timeout_milliseconds => 25000); $$);
+    || to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD'), timeout_milliseconds => 60000); $$);
+-- Toutes les 30 s : uniquement les championnats ayant un match en direct
+-- (ou qui commence dans les 2 minutes / a commencé il y a moins de 30 minutes sans être encore passé « en direct »)
+select cron.schedule('score-sync-live', '30 seconds', $$
+  select net.http_get('https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores?action=day&date='
+      || to_char(day, 'YYYY-MM-DD') || '&leagues=' || string_agg(distinct league, ','), timeout_milliseconds => 25000)
+  from score.matches
+  where start_time > now() - interval '6 hours'
+    and (state = 'in' or (state = 'pre' and start_time between now() - interval '30 minutes' and now() + interval '2 minutes'))
+  group by day; $$);
 select cron.schedule('score-sync-end-of-day', '55 21,22 * * *', $$
   select net.http_get('https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores?action=day&refresh=1&date='
     || to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD'), timeout_milliseconds => 60000); $$);

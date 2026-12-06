@@ -117,10 +117,10 @@ async function upsertMatches(rows: Any[], keepPlacement: boolean) {
 const parisToday = () => ymdIn(new Date(), 'Europe/Paris');
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
-async function syncDay(date: string, failed: string[]) {
+async function syncDay(date: string, failed: string[], only: string[] = Object.keys(LEAGUES)) {
   const espnDate = date.replaceAll('-', '');
   let complete = true;
-  await Promise.all(Object.keys(LEAGUES).map(async league => {
+  await Promise.all(only.map(async league => {
     try {
       const d = await espn(`${SITE}${LEAGUES[league].sport}/${league}/scoreboard?dates=${espnDate}`);
       const rows = (d.events || []).map((e: Any) => matchRow(e, league, date));
@@ -225,12 +225,20 @@ Deno.serve(async (req) => {
       if (!isDate(date)) return json({ error: 'date invalide' }, 400);
       const diff = dayDiff(date, parisToday());
       if (Math.abs(diff) > 400) return json({ error: 'date hors limites' }, 400);
-      // Aujourd'hui / hier : 1 min ; jours à venir : 30 min ; jours passés : 7 jours (résultats définitifs)
-      const ttl = diff >= -1 && diff <= 0 ? 60 : diff > 0 ? 1800 : 7 * 86400;
+      // Relecture complète : aujourd'hui / hier toutes les 15 min ; jours à venir 30 min ; jours passés 7 jours.
+      // Les matchs en direct, eux, sont relus toutes les 30 s par la tâche planifiée (paramètre leagues).
+      const ttl = diff >= -1 && diff <= 0 ? 900 : diff > 0 ? 1800 : 7 * 86400;
       const failed: string[] = [];
-      await syncIfStale(`day:${date}`, ttl, () => syncDay(date, failed), force && diff >= -1);
+      // leagues=a,b : relecture ciblée des seuls championnats indiqués (utilisée pour les matchs en direct)
+      const only = (u.searchParams.get('leagues') || '').split(',').filter(l => LEAGUES[l]);
+      // (au plus une relecture par championnat toutes les 20 s, quel que soit le nombre d'appels)
+      if (only.length) await Promise.all(only.map(l => syncIfStale(`live:${date}:${l}`, 20, () => syncDay(date, failed, [l]))));
+      // refresh=1 (bouton ⟳) : relecture immédiate, mais au plus une toutes les 20 s
+      else await syncIfStale(`day:${date}`, force && diff >= -1 ? 20 : ttl, () => syncDay(date, failed));
       const matches = await sql.unsafe(`select ${MATCH_FIELDS} from score.matches where day = $1 order by start_time, id`, [date]);
-      return json({ date, syncedAt: await syncedAt(`day:${date}`), failed, matches });
+      const [last] = await sql`select max(synced_at) as t from score.sync_log
+                               where key = ${'day:' + date} or key like ${'live:' + date + ':%'}`;
+      return json({ date, syncedAt: last?.t ?? null, failed, matches });
     }
     if (action === 'standings') {
       if (!LEAGUES[league] || LEAGUES[league].cup) return json({ error: 'championnat invalide' }, 400);

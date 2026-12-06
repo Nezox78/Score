@@ -271,17 +271,22 @@ let day = new Date(); day.setHours(12, 0, 0, 0);
 let filter = localStorage.getItem('score-filter') || 'Tout';
 let dayData = { key: null, at: 0, fetchedAt: 0, games: {}, failed: [] };
 let liveTimer = null;
-const REFRESH_MS = 30000;
+const LIVE_MS = 30000;      // un match est en direct (ou commence) : toutes les 30 s
+const IDLE_MS = 5 * 60000;   // sinon : toutes les 5 min
+// Un match en direct, ou qui commence dans les 2 minutes, sur la journée affichée ?
+const hasLive = () => Object.values(dayData.games).flat().some(g =>
+  g.state === 'in' || (g.state === 'pre' && Math.abs(new Date(g.date) - Date.now()) < 2 * 60000));
+const refreshMs = () => hasLive() ? LIVE_MS : IDLE_MS;
 
-// Actualisation automatique toutes les 30 s (le serveur relit ESPN toutes les 30 s)
+// Actualisation automatique (le serveur relit ESPN toutes les 30 s pour les matchs en direct)
 function scheduleRefresh() {
   clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => route().name === 'matches' && !document.hidden && loadDay(), REFRESH_MS);
+  liveTimer = setTimeout(() => route().name === 'matches' && !document.hidden && loadDay(), refreshMs());
 }
 
 async function loadDay(force) {
   const key = ymd(day);
-  const fresh = dayData.key === key && Date.now() - dayData.fetchedAt < REFRESH_MS;
+  const fresh = dayData.key === key && Date.now() - dayData.fetchedAt < refreshMs();
   if (fresh && !force) { scheduleRefresh(); return renderMatches(); }
   if (dayData.key !== key) { dayData = { key, at: 0, fetchedAt: 0, games: {}, failed: [] }; renderMatches(true); }
   spin(true);
@@ -325,7 +330,7 @@ function renderMatches(loading) {
           .map(g => gameHTML(g)).join('')}`).join('');
   }
   $('view').innerHTML = html;
-  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + ' · actualisation toutes les 30 s · Données ESPN' : '';
+  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + (hasLive() ? ' · en direct : actualisation toutes les 30 s' : '') + ' · Données ESPN' : '';
 }
 
 // ============ Vue : liste des championnats ============
