@@ -16,6 +16,7 @@ Front-end 100 % HTML/CSS/JavaScript ; back-end Supabase.
   (pour les matchs américains de la nuit).
 
 ## Fonctionnalités
+- Onglet **🔴 En direct** : tous les matchs en cours, tous sports confondus, actualisés toutes les 30 s, plus les prochains coups d'envoi (pastille avec le nombre de matchs en cours)
 - Onglet **Championnats** : classement complet et liste de toutes les équipes de chaque championnat
 - Page **équipe** : forme (5 derniers matchs), prochains matchs et tous les résultats de la saison
 - Tous les scores du jour regroupés par compétition, filtre par sport
