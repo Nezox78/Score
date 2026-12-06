@@ -1,5 +1,5 @@
 // Met en cache uniquement les fichiers de l'app (pas les scores, qui doivent rester frais).
-const CACHE = 'score-v4';
+const CACHE = 'score-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

@@ -269,14 +269,21 @@ const errorBox = msg => `<div class="err">${esc(msg)}</div>`;
 // ============ Vue : Matchs du jour ============
 let day = new Date(); day.setHours(12, 0, 0, 0);
 let filter = localStorage.getItem('score-filter') || 'Tout';
-let dayData = { key: null, at: 0, games: {}, failed: [] };
+let dayData = { key: null, at: 0, fetchedAt: 0, games: {}, failed: [] };
 let liveTimer = null;
+const REFRESH_MS = 30000;
+
+// Actualisation automatique toutes les 30 s (le serveur relit ESPN toutes les 30 s)
+function scheduleRefresh() {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => route().name === 'matches' && !document.hidden && loadDay(), REFRESH_MS);
+}
 
 async function loadDay(force) {
   const key = ymd(day);
-  const fresh = dayData.key === key && Date.now() - dayData.at < 60000;
-  if (fresh && !force) return renderMatches();
-  if (dayData.key !== key) { dayData = { key, at: 0, games: {}, failed: [] }; renderMatches(true); }
+  const fresh = dayData.key === key && Date.now() - dayData.fetchedAt < REFRESH_MS;
+  if (fresh && !force) { scheduleRefresh(); return renderMatches(); }
+  if (dayData.key !== key) { dayData = { key, at: 0, fetchedAt: 0, games: {}, failed: [] }; renderMatches(true); }
   spin(true);
   let d;
   try { d = await api({ action: 'day', date: key, ...(force ? { refresh: 1 } : {}) }); }
@@ -286,12 +293,9 @@ async function loadDay(force) {
   const games = {};
   (d.matches || []).forEach(r => (games[r.league] ||= []).push(toGame(r)));
   const failed = d.error ? ['tous les championnats'] : (d.failed || []);
-  dayData = { key, at: d.syncedAt ? Date.parse(d.syncedAt) : Date.now(), failed, games };
+  dayData = { key, at: d.syncedAt ? Date.parse(d.syncedAt) : Date.now(), fetchedAt: Date.now(), failed, games };
   if (route().name === 'matches') renderMatches();
-  clearTimeout(liveTimer);
-  // Matchs en cours : actualisation automatique toutes les 60 s
-  if (Object.values(dayData.games).flat().some(g => g.state === 'in'))
-    liveTimer = setTimeout(() => route().name === 'matches' && loadDay(true), 60000);
+  scheduleRefresh();
 }
 
 function renderMatches(loading) {
@@ -321,7 +325,7 @@ function renderMatches(loading) {
           .map(g => gameHTML(g)).join('')}`).join('');
   }
   $('view').innerHTML = html;
-  $('foot').textContent = dayData.at ? 'Mis à jour à ' + hhmm(new Date(dayData.at)) + ' · Données ESPN via Supabase' : '';
+  $('foot').textContent = dayData.at ? 'Mis à jour à ' + new Date(dayData.at).toLocaleTimeString('fr-FR') + ' · actualisation toutes les 30 s · Données ESPN' : '';
 }
 
 // ============ Vue : liste des championnats ============

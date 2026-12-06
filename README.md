@@ -12,7 +12,7 @@ Front-end 100 % HTML/CSS/JavaScript ; back-end Supabase.
   calendriers) et les range dans la base Supabase (schéma privé `score`), puis renvoie ce qui est stocké.
   Elle ne relit ESPN que si les données stockées sont trop anciennes.
 - **`supabase/schema.sql`** : tables (`matches`, `teams`, `standings`, `sync_log`) et tâches planifiées :
-  scores du jour toutes les 15 min, résultats définitifs à 23h55 (heure de Paris), puis la veille à 7h et 10h
+  scores du jour relus chez ESPN toutes les 30 secondes, résultats définitifs à 23h55 (heure de Paris), puis la veille à 7h et 10h
   (pour les matchs américains de la nuit).
 
 ## Fonctionnalités
@@ -20,7 +20,7 @@ Front-end 100 % HTML/CSS/JavaScript ; back-end Supabase.
 - Page **équipe** : forme (5 derniers matchs), prochains matchs et tous les résultats de la saison
 - Tous les scores du jour regroupés par compétition, filtre par sport
 - Navigation jour par jour (‹ ›) ou via le calendrier (touchez la date)
-- Matchs en direct mis en évidence, actualisation automatique toutes les 60 s
+- Matchs en direct mis en évidence, actualisation automatique toutes les 30 s
 - Logos, bilans des équipes (sports US), stade, heure de coup d'envoi en heure locale
 - Derniers résultats consultables hors ligne
 - Installable sur l'écran d'accueil (manifest + service worker)
