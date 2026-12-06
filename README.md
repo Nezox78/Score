@@ -18,7 +18,10 @@ Front-end 100 % HTML/CSS/JavaScript ; back-end Supabase.
 ## Fonctionnalités
 - Filtre **🔴 Live** (en tête des filtres de la page Matchs) : tous les matchs en cours, tous sports confondus, actualisés toutes les 30 s, plus les prochains coups d'envoi (pastille avec le nombre de matchs en cours)
 - Onglet **Championnats** : classement complet et liste de toutes les équipes de chaque championnat
-- Page **équipe** : forme (5 derniers matchs), prochains matchs et tous les résultats de la saison
+- Page **équipe** : forme (5 derniers matchs), prochains matchs et tous les résultats de la saison, **effectif** complet (âge, taille, nationalité, stats) et **actualités**
+- **Fiche match** (touchez un match) : buteurs, cartons et remplacements, statistiques d'équipe, compositions et formations, stats de chaque joueur, commentaire en direct / actions, probabilité de victoire, 5 derniers matchs, confrontations directes, blessés, cotes, diffusion, stade, arbitres, actualités — actualisée toutes les 30 s pendant le direct
+- **Meilleurs joueurs** de chaque championnat (buteurs/passeurs en foot, leaders statistiques en NBA/NFL/NHL/MLB) et **actualités** du championnat
+- **Fiche joueur** : profil, statistiques de la saison et de carrière, derniers matchs, actualités
 - Tous les scores du jour regroupés par compétition, filtre par sport
 - Navigation jour par jour (‹ ›) ou via le calendrier (touchez la date)
 - Matchs en direct mis en évidence, actualisation automatique toutes les 30 s pendant les matchs en direct (5 min sinon)

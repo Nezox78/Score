@@ -206,6 +206,301 @@ async function syncTeam(league: string, id: string) {
   return true;
 }
 
+// ---------- Cache générique (fiche match, effectif, joueur, meilleurs joueurs, actus) ----------
+// Les données d'ESPN sont simplifiées puis rangées dans score.cache ; ttlOf(data) donne leur durée de vie (s).
+const inflightCache = new Map<string, Promise<Any>>();
+async function cached(key: string, ttlOf: (d: Any) => number, load: () => Promise<Any>, force = false): Promise<Any> {
+  const [row] = await sql`select data, extract(epoch from now() - synced_at) as age from score.cache where key = ${key}`;
+  const age = row ? Number(row.age) : Infinity;
+  if (row && (age < ttlOf(row.data) || (force && age < 15))) return row.data;
+  if (!inflightCache.has(key)) {
+    inflightCache.set(key, (async () => {
+      try {
+        const data = { ...(await load()), syncedAt: new Date().toISOString() };
+        await sql`insert into score.cache (key, data) values (${key}, ${JSON.stringify(data)}::text::jsonb)
+                  on conflict (key) do update set data = excluded.data, synced_at = now()`;
+        return data;
+      } finally { inflightCache.delete(key); }
+    })());
+  }
+  try { return await inflightCache.get(key); }
+  catch (e) { if (row) return row.data; throw e; } // ESPN indisponible : on renvoie la dernière version connue
+}
+
+const str = (v: Any) => (v == null || v === '') ? null : String(v);
+const athName = (a: Any) => a?.displayName || a?.fullName || a?.shortName || '?';
+const sample = <T>(arr: T[], n: number) => arr.length <= n ? arr : Array.from({ length: n }, (_, i) => arr[Math.round(i * (arr.length - 1) / (n - 1))]);
+
+// ---------- Fiche match ----------
+function soccerEventKind(e: Any) {
+  const t = String(e.type?.type || e.type?.text || '').toLowerCase();
+  if (e.scoringPlay) return t.includes('own') ? 'own-goal' : t.includes('penalty') ? 'penalty-goal' : 'goal';
+  if (t.includes('red')) return t.includes('yellow') ? 'second-yellow' : 'red';
+  if (t.includes('yellow')) return 'yellow';
+  if (t.includes('substitution')) return 'sub';
+  if (t.includes('penalty') && (t.includes('miss') || t.includes('saved'))) return 'penalty-miss';
+  return null;
+}
+function playEvents(plays: Any[]) {
+  return plays.map((p: Any) => {
+    const r: Any = {};
+    if (p.didScore) r.goal = true;
+    if (p.didAssist) r.assist = true;
+    if (p.ownGoal) r.ownGoal = true;
+    if (p.yellowCard) r.yellow = true;
+    if (p.redCard) r.red = true;
+    if (p.substitution) r.sub = true;
+    r.clock = p.clock?.displayValue || null;
+    return r;
+  });
+}
+
+function normSummary(d: Any, league: string) {
+  const sport = LEAGUES[league].sport;
+  const comp = d.header?.competitions?.[0] || {};
+  const st = comp.status?.type || {};
+  const teams = (comp.competitors || []).map((c: Any) => ({
+    id: String(c.team?.id ?? c.id ?? ''), homeAway: c.homeAway,
+    name: c.team?.shortDisplayName || c.team?.displayName || c.team?.name || '?', abbr: c.team?.abbreviation || null,
+    logo: logoOf(c.team), score: str(c.score), winner: c.winner === true,
+    record: c.record?.[0]?.summary || c.record?.[0]?.displayValue || null,
+    lines: (c.linescores || []).map((l: Any) => str(l.displayValue ?? l.value) ?? ''),
+    shootout: str(c.shootoutScore),
+  })).sort((a: Any, b: Any) => (a.homeAway === 'home' ? 0 : 1) - (b.homeAway === 'home' ? 0 : 1));
+  const tid = (t: Any) => str(t?.id);
+
+  // Faits marquants
+  let events: Any[] = [];
+  if (sport === 'soccer') {
+    events = (d.keyEvents || []).map((e: Any) => {
+      const kind = soccerEventKind(e);
+      if (!kind) return null;
+      const parts = (e.participants || []).map((p: Any) => athName(p.athlete));
+      return { kind, clock: e.clock?.displayValue || null, teamId: tid(e.team), p1: parts[0] || null, p2: parts[1] || null };
+    }).filter(Boolean);
+  } else {
+    const scoring = d.scoringPlays?.length ? d.scoringPlays : (sport === 'basketball' ? [] : (d.plays || []).filter((p: Any) => p.scoringPlay));
+    events = scoring.map((p: Any) => ({
+      kind: 'score', clock: p.clock?.displayValue || null, period: p.period?.number ?? null, teamId: tid(p.team),
+      label: p.scoringType?.displayName || p.type?.text || null, text: p.text || null,
+      score: p.awayScore != null ? `${p.awayScore}-${p.homeScore}` : null,
+    }));
+  }
+
+  // Statistiques d'équipe : une ligne par statistique, [domicile, extérieur]
+  const boxTeams = d.boxscore?.teams || [];
+  const statsOf = (id: string) => boxTeams.find((t: Any) => String(t.team?.id) === id)?.statistics || [];
+  const [h, a] = teams;
+  const teamStats: Any[] = [];
+  if (h && a) {
+    const hs = statsOf(h.id), as = statsOf(a.id);
+    for (const s of hs) {
+      const o = as.find((x: Any) => x.name === s.name);
+      if (s.displayValue == null || !o) continue;
+      teamStats.push({ name: s.name, label: s.label || s.displayName || s.name, home: String(s.displayValue), away: String(o.displayValue) });
+    }
+  }
+
+  // Compositions (foot)
+  const lineups = (d.rosters || []).map((r: Any) => ({
+    teamId: tid(r.team), formation: r.formation || null,
+    players: (r.roster || []).map((p: Any) => ({
+      id: str(p.athlete?.id), name: athName(p.athlete), num: str(p.jersey), pos: p.position?.abbreviation || null,
+      starter: p.starter === true, place: Number(p.formationPlace) || 0, subIn: p.subbedIn === true, subOut: p.subbedOut === true,
+      events: playEvents(p.plays || []),
+      stats: Object.fromEntries((p.stats || []).map((s: Any) => [s.abbreviation, s.displayValue])),
+    })),
+  })).filter((r: Any) => r.players.length);
+
+  // Statistiques des joueurs (sports US)
+  const players = (d.boxscore?.players || []).map((t: Any) => ({
+    teamId: tid(t.team),
+    groups: (t.statistics || []).filter((g: Any) => g.athletes?.length).map((g: Any) => ({
+      name: g.name || null, title: g.text || null, labels: g.labels || [], totals: g.totals || [],
+      players: g.athletes.map((x: Any) => ({
+        id: str(x.athlete?.id), name: x.athlete?.shortName || athName(x.athlete), pos: x.athlete?.position?.abbreviation || null,
+        num: str(x.athlete?.jersey), starter: x.starter === true, dnp: x.didNotPlay === true, reason: x.reason || null, stats: x.stats || [],
+      })),
+    })),
+  })).filter((t: Any) => t.groups.length);
+
+  // Meilleurs joueurs du match
+  const leaders = (d.leaders || []).map((t: Any) => ({
+    teamId: tid(t.team),
+    cats: (t.leaders || []).filter((c: Any) => c.leaders?.length).map((c: Any) => {
+      const l = c.leaders[0];
+      return { name: c.name, title: c.displayName, player: athName(l.athlete), playerId: str(l.athlete?.id), value: l.displayValue ?? str(l.value), summary: l.summary || null };
+    }),
+  })).filter((t: Any) => t.cats.length);
+
+  // Direct : commentaire (foot) ou actions de jeu, les plus récentes d'abord
+  let plays: Any[];
+  if (sport === 'soccer') {
+    plays = (d.commentary || []).map((c: Any) => ({ clock: c.time?.displayValue || null, text: c.text || '' })).filter((p: Any) => p.text);
+  } else {
+    const raw = d.plays?.length ? d.plays
+      : [...(d.drives?.previous || []), d.drives?.current].filter(Boolean).flatMap((dr: Any) => (dr.plays || []).map((p: Any) => ({ ...p, team: p.team || dr.team })));
+    plays = raw.map((p: Any) => ({
+      clock: p.clock?.displayValue || null, period: p.period?.displayValue || (p.period?.number ? `P${p.period.number}` : null),
+      text: p.text || p.type?.text || '', scoring: p.scoringPlay === true, teamId: tid(p.team),
+      score: p.awayScore != null ? `${p.awayScore}-${p.homeScore}` : null,
+    })).filter((p: Any) => p.text);
+  }
+  plays = plays.reverse().slice(0, 150);
+
+  const wp = (d.winprobability || []).map((w: Any) => Number(w.homeWinPercentage)).filter((x: number) => !isNaN(x));
+  const injuries = (d.injuries || []).map((t: Any) => ({
+    teamId: tid(t.team),
+    list: (t.injuries || []).map((i: Any) => ({
+      id: str(i.athlete?.id), name: athName(i.athlete), pos: i.athlete?.position?.abbreviation || null, status: i.status || i.type?.description || null,
+      detail: [i.details?.type, i.details?.detail].filter(Boolean).join(' – ') || null, ret: i.details?.returnDate || null,
+    })),
+  })).filter((t: Any) => t.list.length);
+  const lastFive = (d.lastFiveGames || []).map((t: Any) => ({
+    teamId: tid(t.team),
+    games: (t.events || []).map((e: Any) => ({
+      id: str(e.id), result: e.gameResult || null, opp: e.opponent?.displayName || '?', oppLogo: e.opponentLogo || logoOf(e.opponent),
+      score: e.score || null, date: e.gameDate || null, atVs: e.atVs || null, comp: e.leagueAbbreviation || e.leagueName || null,
+    })),
+  }));
+  const ss = d.seasonseries?.[0];
+  const h2h = ss ? {
+    summary: ss.summary || null,
+    games: (ss.events || []).map((e: Any) => ({
+      id: str(e.id), date: e.date || null, comp: e.competitionName || null,
+      teams: (e.competitors || []).map((c: Any) => ({ id: str(c.team?.id ?? c.id), name: c.team?.shortDisplayName || c.team?.displayName || c.team?.abbreviation || '?', logo: logoOf(c.team), score: str(c.score), winner: c.winner === true, homeAway: c.homeAway }))
+        .sort((x: Any, y: Any) => (x.homeAway === 'home' ? 0 : 1) - (y.homeAway === 'home' ? 0 : 1)),
+    })),
+  } : null;
+  const pc = d.pickcenter?.[0] || d.odds?.[0] || comp.odds?.[0];
+  const odds = pc ? {
+    provider: pc.provider?.name || null, details: pc.details || null, overUnder: pc.overUnder ?? null,
+    home: pc.homeTeamOdds?.moneyLine ?? null, away: pc.awayTeamOdds?.moneyLine ?? null, draw: pc.drawOdds?.moneyLine ?? null,
+  } : null;
+  const gi = d.gameInfo || {};
+  const broadcasts = [...new Set([...(d.broadcasts || []), ...(comp.broadcasts || [])]
+    .map((b: Any) => b.media?.shortName || b.media?.name || b.names?.[0]).filter(Boolean))];
+  const news = (d.news?.articles || []).slice(0, 6).map(normArticle);
+
+  return {
+    league, id: str(d.header?.id), sport, date: comp.date || null, state: st.state || 'pre', detail: st.shortDetail || st.detail || null,
+    period: comp.status?.period ?? null, clock: comp.status?.displayClock || null, teams, events, teamStats, lineups, players, leaders, plays,
+    winProb: wp.length ? { now: wp.at(-1), history: sample(wp, 60) } : null, injuries, lastFive, h2h, odds, broadcasts,
+    venue: gi.venue?.fullName || null, city: [gi.venue?.address?.city, gi.venue?.address?.country].filter(Boolean).join(', ') || null,
+    attendance: gi.attendance || null, officials: (gi.officials || []).map((o: Any) => o.displayName || o.fullName).filter(Boolean), news,
+  };
+}
+function normArticle(a: Any) {
+  return {
+    headline: a.headline || '', description: a.description || null, url: a.links?.web?.href || null,
+    image: a.images?.[0]?.url || null, published: a.published || a.lastModified || null,
+  };
+}
+// Durée de vie d'une fiche match : 20 s en direct, 10 min avant, 5 min juste après, 7 jours ensuite
+function matchTtl(m: Any) {
+  if (m.state === 'in') return 20;
+  if (m.state === 'pre') return m.date && Date.parse(m.date) - Date.now() < 3600e3 ? 60 : 600;
+  return m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3 ? 300 : 7 * 86400;
+}
+
+// ---------- Effectif d'une équipe ----------
+const cm = (inch: Any) => inch ? Math.round(Number(inch) * 2.54) : null;
+const kg = (lbs: Any) => lbs ? Math.round(Number(lbs) * 0.4536) : null;
+function normAthlete(x: Any) {
+  const stats: Record<string, string> = {};
+  for (const c of x.statistics?.splits?.categories || []) for (const s of c.stats || []) stats[s.name] = s.displayValue;
+  return {
+    id: str(x.id), name: athName(x), num: str(x.jersey), pos: x.position?.abbreviation || null, posName: x.position?.displayName || x.position?.name || null,
+    age: x.age ?? null, height: cm(x.height), weight: kg(x.weight), nat: x.citizenship || x.birthPlace?.country || null, flag: x.flag?.href || null,
+    headshot: x.headshot?.href || null, injured: (x.injuries || []).length > 0, stats,
+  };
+}
+async function loadRoster(league: string, id: string) {
+  const { sport } = LEAGUES[league];
+  const d = await espn(`${SITE}${sport}/${league}/teams/${id}/roster`);
+  const raw = d.athletes || [];
+  let groups: Any[];
+  if (raw[0]?.items) groups = raw.map((g: Any) => ({ name: g.position || '', players: (g.items || []).map(normAthlete) }));
+  else {
+    const order: string[] = [];
+    const by: Record<string, Any[]> = {};
+    for (const p of raw.map(normAthlete)) {
+      const k = p.posName || 'Autres';
+      if (!by[k]) { by[k] = []; order.push(k); }
+      by[k].push(p);
+    }
+    groups = order.map(k => ({ name: k, players: by[k] }));
+  }
+  return { league, teamId: id, coach: d.coach?.[0] ? `${d.coach[0].firstName || ''} ${d.coach[0].lastName || ''}`.trim() : null, groups };
+}
+
+// ---------- Meilleurs joueurs d'un championnat ----------
+async function loadLeaders(league: string) {
+  const { sport } = LEAGUES[league];
+  if (sport === 'soccer') {
+    const d = await espn(`${SITE}soccer/${league}/statistics`);
+    return {
+      league, cats: (d.stats || []).map((c: Any) => ({
+        name: c.name, title: c.displayName,
+        rows: (c.leaders || []).slice(0, 25).map((l: Any) => ({
+          id: str(l.athlete?.id), name: athName(l.athlete), teamId: str(l.athlete?.team?.id), team: l.athlete?.team?.displayName || null,
+          logo: logoOf(l.athlete?.team), value: l.value != null ? String(Math.round(l.value)) : null,
+          matches: str(l.athlete?.statistics?.find((s: Any) => s.name === 'appearances')?.displayValue),
+        })),
+      })),
+    };
+  }
+  const d = await espn(`https://site.api.espn.com/apis/site/v3/sports/${sport}/${league}/leaders`);
+  return {
+    league, cats: (d.leaders?.categories || []).slice(0, 14).map((c: Any) => ({
+      name: c.name, title: c.displayName,
+      rows: (c.leaders || []).slice(0, 10).map((l: Any) => ({
+        id: str(l.athlete?.id), name: athName(l.athlete), teamId: str(l.team?.id), team: l.team?.abbreviation || l.team?.displayName || null,
+        logo: logoOf(l.team), value: l.displayValue ?? str(l.value),
+      })),
+    })),
+  };
+}
+
+// ---------- Fiche joueur ----------
+async function loadPlayer(league: string, id: string) {
+  const { sport } = LEAGUES[league];
+  const base = 'https://site.web.api.espn.com/apis/common/v3/sports/';
+  const [bio, ov] = await Promise.allSettled([
+    espn(`${base}${sport}/${league}/athletes/${id}`).catch(() => espn(`${base}${sport}/athletes/${id}`)),
+    espn(`${base}${sport}/${league}/athletes/${id}/overview`).catch(() => espn(`${base}${sport}/athletes/${id}/overview`)),
+  ]);
+  if (bio.status === 'rejected' && ov.status === 'rejected') throw bio.reason;
+  const a = bio.status === 'fulfilled' ? bio.value.athlete || {} : {};
+  const o = ov.status === 'fulfilled' ? ov.value : {};
+  const st = o.statistics || {};
+  const gl = o.gameLog || {};
+  const glStats = gl.statistics?.[0] || {};
+  return {
+    league, id, name: athName(a), headshot: a.headshot?.href || null, pos: a.position?.displayName || null, jersey: a.displayJersey || str(a.jersey),
+    team: a.team ? { id: str(a.team.id), name: a.team.displayName || a.team.name, logo: logoOf(a.team) } : null,
+    age: a.age ?? null, dob: a.displayDOB || null, birthPlace: a.displayBirthPlace || null, nat: a.citizenship || null,
+    height: a.displayHeight || null, weight: a.displayWeight || null, draft: a.displayDraft || null, experience: a.displayExperience || null,
+    summary: (a.statsSummary?.statistics || []).map((s: Any) => ({ label: s.shortDisplayName || s.abbreviation || s.displayName, value: s.displayValue })),
+    stats: st.labels ? { labels: st.labels, names: st.displayNames || [], splits: (st.splits || []).map((s: Any) => ({ title: s.displayName, stats: s.stats || [] })) } : null,
+    gameLog: glStats.labels ? {
+      labels: glStats.labels, names: glStats.displayNames || [],
+      games: (glStats.events || []).map((e: Any) => {
+        const g = gl.events?.[e.eventId] || {};
+        return { id: str(e.eventId), date: g.gameDate || null, atVs: g.atVs || null, opp: g.opponent?.displayName || null, oppLogo: logoOf(g.opponent),
+          result: g.gameResult || null, score: g.score || null, stats: e.stats || [] };
+      }),
+    } : null,
+    news: (o.news || []).slice(0, 5).map(normArticle),
+  };
+}
+
+async function loadNews(league: string, team: string | null) {
+  const { sport } = LEAGUES[league];
+  const d = await espn(`${SITE}${sport}/${league}/news?limit=15${team ? `&team=${team}` : ''}`);
+  return { league, team, articles: (d.articles || []).map(normArticle) };
+}
+
 // ---------- Lecture ----------
 const MATCH_FIELDS = `id, league, day, start_time, state, detail, venue,
   home_id, home_name, home_logo, home_score, home_winner, home_record,
@@ -287,6 +582,30 @@ Deno.serve(async (req) => {
       const matches = await sql.unsafe(`select ${MATCH_FIELDS} from score.matches
         where sport = $1 and (home_id = $2 or away_id = $2) order by start_time`, [sport, id]);
       return json({ league, team: team || null, matches });
+    }
+    const id = u.searchParams.get('id') || '';
+    const validId = /^\d{1,12}$/.test(id);
+    if (action === 'match') {
+      if (!LEAGUES[league] || !validId) return json({ error: 'paramètres invalides' }, 400);
+      const m = await cached(`match:${id}`, matchTtl, async () => normSummary(await espn(`${SITE}${LEAGUES[league].sport}/${league}/summary?event=${id}`), league), force);
+      // Le score de la liste des matchs suit la fiche (utile si la fiche est plus récente)
+      return json(m);
+    }
+    if (action === 'roster') {
+      if (!LEAGUES[league] || !validId) return json({ error: 'paramètres invalides' }, 400);
+      return json(await cached(`roster:${league}:${id}`, () => 12 * 3600, () => loadRoster(league, id), force));
+    }
+    if (action === 'leaders') {
+      if (!LEAGUES[league]) return json({ error: 'championnat invalide' }, 400);
+      return json(await cached(`leaders:${league}`, () => 3 * 3600, () => loadLeaders(league), force));
+    }
+    if (action === 'player') {
+      if (!LEAGUES[league] || !validId) return json({ error: 'paramètres invalides' }, 400);
+      return json(await cached(`player:${league}:${id}`, () => 6 * 3600, () => loadPlayer(league, id), force));
+    }
+    if (action === 'news') {
+      if (!LEAGUES[league] || (id && !validId)) return json({ error: 'paramètres invalides' }, 400);
+      return json(await cached(`news:${league}:${id}`, () => 1800, () => loadNews(league, id || null), force));
     }
     return json({ error: 'action inconnue' }, 400);
   } catch (e) {

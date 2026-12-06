@@ -62,3 +62,14 @@ select cron.schedule('score-sync-end-of-day', '55 21,22 * * *', $$
 select cron.schedule('score-sync-yesterday', '0 6,9 * * *', $$
   select net.http_get('https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores?action=day&refresh=1&date='
     || to_char((now() at time zone 'Europe/Paris') - interval '1 day', 'YYYY-MM-DD'), timeout_milliseconds => 60000); $$);
+
+-- Cache des données détaillées (fiche match, effectifs, meilleurs joueurs, joueurs, actualités)
+create table if not exists score.cache (
+  key text primary key,
+  data jsonb not null,
+  synced_at timestamptz not null default now()
+);
+alter table score.cache enable row level security;
+revoke all on score.cache from anon, authenticated;
+create index if not exists cache_synced_at_idx on score.cache (synced_at);
+select cron.schedule('score-cache-cleanup', '17 3 * * *', $$ delete from score.cache where synced_at < now() - interval '30 days' $$);

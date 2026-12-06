@@ -125,6 +125,118 @@
   @keyframes sh { to { background-position: -200% 0; } }
   .foot { text-align: center; color: var(--muted); font-size: 12px; margin: 20px 0; }
 
+  /* Carte de match cliquable -> fiche du match */
+  a.game { display: block; color: inherit; text-decoration: none; }
+  a.game:active { background: var(--card2); }
+  .seg button { flex: 1; text-align: center; padding: 8px; border-radius: 9px; color: var(--muted); background: none; border: none;
+    font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0 4px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a, .tabs button { flex: none; padding: 8px 14px; border-radius: 20px; background: var(--card); color: var(--muted); border: none;
+    text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .tabs a.active, .tabs button.active { background: var(--accent); color: #fff; }
+
+  /* Fiche match */
+  .mhead { background: var(--card); border-radius: 18px; padding: 14px 12px; margin-top: 8px; }
+  .mrow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+  .mteam { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text);
+    font-weight: 700; font-size: 14px; text-align: center; min-width: 0; }
+  .mteam span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .mteam small { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .mteam.lost span { color: var(--lose); }
+  .mteam .logo, .mteam .ph { width: 56px; height: 56px; }
+  .mscore { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 4px; }
+  .mscore .dash { color: var(--muted); margin: 0 6px; font-weight: 600; }
+  .mscore .vs { font-size: 22px; color: var(--muted); }
+  .mstatus { text-align: center; font-size: 13px; margin-top: 8px; color: var(--muted); font-weight: 600; }
+  .scorers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--card2);
+    font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .scorers div:last-child { text-align: right; }
+  .lines { margin-top: 10px; }
+  .lines table { font-size: 12px; }
+  .box { background: var(--card); border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
+  .box.pad { padding: 12px 14px; }
+  .ev { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--card2); font-size: 14px; color: var(--text); text-decoration: none; }
+  .box > .ev:first-child, .box > .evh:first-child + .ev { border-top: none; }
+  .ev .min { width: 44px; color: var(--muted); font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+  .ev .min small { display: block; font-weight: 500; font-size: 10px; }
+  .ev .ico { width: 24px; text-align: center; flex: none; font-size: 16px; }
+  .ev .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ev .who small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .ev.away { flex-direction: row-reverse; text-align: right; }
+  .ev .logo { width: 24px; height: 24px; }
+  .ev.play { align-items: flex-start; font-size: 13px; line-height: 1.45; }
+  .ev.scoring { background: rgba(99,102,241,.12); font-weight: 600; }
+  .sc2 { display: inline-block; background: var(--card2); border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 800; margin-left: 4px; }
+  .evh { padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.03); }
+  .stat { padding: 10px 14px; border-top: 1px solid var(--card2); }
+  .stat:first-child { border-top: none; }
+  .stat.hdr .logo { width: 26px; height: 26px; }
+  .stat .vals { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .vals span:nth-child(2) { color: var(--muted); font-weight: 600; font-size: 12px; text-align: center; flex: 1; }
+  .stat .vals .hi { color: #fff; }
+  .bars { display: flex; gap: 6px; margin-top: 6px; }
+  .bars div { height: 6px; border-radius: 3px; background: var(--card2); flex: 1; overflow: hidden; display: flex; }
+  .bars div:first-child { justify-content: flex-end; }
+  .bars i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bars div:last-child i { background: var(--draw); }
+  .vals2 { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .wpbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+  .wpbar i { display: block; height: 100%; background: var(--accent); } .wpbar i:last-child { background: var(--draw); }
+  .lead2 { padding: 10px 14px; border-top: 1px solid var(--card2); }
+  .lead2:first-child { border-top: none; }
+  .lead2 .t { text-align: center; color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .lead2 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .lead2 a { color: var(--text); text-decoration: none; flex: 1; } .lead2 a.r { text-align: right; }
+  .lead2 b { font-size: 16px; margin-right: 4px; }
+  .pl { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--card2); text-decoration: none; color: var(--text); font-size: 14px; }
+  .box > .pl:first-child, .evh + .pl { border-top: none; }
+  .pl:active { background: var(--card2); }
+  .pl .num { width: 24px; text-align: center; color: var(--muted); font-weight: 700; font-size: 13px; flex: none; }
+  .pl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .pl .nm small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .pl .tags { white-space: nowrap; font-size: 12px; color: var(--muted); text-align: right; }
+  .pl .big2 { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pl .logo { width: 26px; height: 26px; }
+  .up { color: var(--win); font-weight: 800; } .down { color: var(--live); font-weight: 800; }
+  .hs { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--card2); flex: none; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll table { width: auto; min-width: 100%; }
+  .scroll th, .scroll td { white-space: nowrap; padding: 8px 7px; }
+  .scroll th.nm, .scroll td.nm { position: sticky; left: 0; background: var(--card); text-align: left; z-index: 1; max-width: 150px;
+    overflow: hidden; text-overflow: ellipsis; color: var(--text); width: auto; padding-left: 10px; }
+  .scroll td.nm a { color: var(--text); text-decoration: none; font-weight: 600; }
+  .scroll td.nm small { color: var(--muted); font-size: 11px; }
+  .scroll tr.tot td { font-weight: 800; }
+  .scroll td.dnp { color: var(--muted); font-style: italic; text-align: left; }
+  .scroll .badge { width: 18px; height: 18px; font-size: 10px; margin-right: 4px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px; margin: 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; text-align: right; font-weight: 600; }
+  .odds { display: flex; gap: 8px; } .odds div { flex: 1; background: var(--card2); border-radius: 12px; padding: 10px 6px; text-align: center; min-width: 0; }
+  .odds small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .odds b { font-size: 18px; }
+  .form { padding: 10px 12px; border-top: 1px solid var(--card2); } .form:first-child { border-top: none; }
+  .form .fh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .form .fh b { flex: 1; } .form .fh .logo { width: 24px; height: 24px; }
+  .form .fh .badge { margin: 0 0 0 3px; }
+  .form .fg { display: flex; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 0; } .form .fg span:nth-child(2) { flex: 1; } .form .fg b { color: var(--text); }
+  .h2h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--card2); font-size: 13px; color: var(--text); text-decoration: none; }
+  .h2h:first-child { border-top: none; }
+  .h2h .d { width: 74px; color: var(--muted); font-size: 12px; flex: none; } .h2h .d small { display: block; font-size: 10px; }
+  .h2h span:nth-child(2) { flex: 1; text-align: right; } .h2h span:nth-child(4) { flex: 1; } .h2h .w { font-weight: 800; }
+  .art { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--card2); color: var(--text); text-decoration: none; font-size: 14px; }
+  .art:first-child { border-top: none; }
+  .art img { width: 84px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+  .art small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .note { color: var(--muted); font-size: 11px; margin: 8px 2px; line-height: 1.5; }
+  .pchead { display: flex; align-items: center; gap: 14px; margin: 10px 0; }
+  .pchead .big { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--card); flex: none; }
+  .pchead b { font-size: 20px; display: block; }
+  .pchead a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; margin-top: 4px; font-weight: 600; }
+  .pchead a .logo { width: 20px; height: 20px; }
+  .chips2 { display: flex; gap: 8px; overflow-x: auto; } .chips2 div { flex: 1; background: var(--card); border-radius: 12px; padding: 10px; text-align: center; min-width: 70px; }
+  .chips2 b { font-size: 18px; display: block; } .chips2 small { color: var(--muted); font-size: 11px; }
+
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: rgba(15,23,42,.94);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex;
     border-top: 1px solid var(--card); padding-bottom: var(--safe-bottom); }
@@ -166,7 +278,7 @@
 </nav>
 
 <script>
-const VERSION = 'v11'; // affichée en bas de l'écran pour vérifier qu'on a la dernière version
+const VERSION = 'v12'; // affichée en bas de l'écran pour vérifier qu'on a la dernière version
 // ============ Données : backend Supabase ============
 // La fonction Edge "scores" lit ESPN, range les données dans la base Supabase et les renvoie ici.
 const API = 'https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores';
@@ -256,12 +368,12 @@ function gameHTML(g, opts = {}) {
   const showScore = g.state !== 'pre';
   const hasWinner = g.teams.some(t => t.winner);
   const teams = g.teams.map(t => `
-    <a class="team ${done && hasWinner && !t.winner ? 'lost' : ''}" href="#/team/${esc(g.league)}/${esc(t.id)}">
+    <div class="team ${done && hasWinner && !t.winner ? 'lost' : ''}">
       ${img(t.logo)}
       <div class="tn">${esc(t.name)}${t.record && !opts.noRecord ? `<span class="rec">${esc(t.record)}</span>` : ''}</div>
       <div class="sc">${showScore ? esc(t.score) : ''}</div>
-    </a>`).join('');
-  let status = done ? 'Terminé' : g.state === 'in' ? esc(({ HT: 'Mi-temps', 'Halftime': 'Mi-temps' })[g.detail] || g.detail || 'En direct') : hhmm(g.date);
+    </div>`).join('');
+  let status = done ? 'Terminé' : g.state === 'in' ? esc(frDetail(g.detail) || 'En direct') : hhmm(g.date);
   if (opts.showDate && g.state !== 'in') status = shortDate(g.date) + (done ? '' : ' · ' + hhmm(g.date));
   let badge = '';
   if (opts.forTeam && done) {
@@ -269,8 +381,8 @@ function gameHTML(g, opts = {}) {
     const r = !hasWinner ? 'N' : me?.winner ? 'V' : 'D';
     badge = `<span class="badge ${r}">${r}</span>`;
   }
-  return `<div class="game ${g.state}">${teams}
-    <div class="meta"><span class="status ${g.state}">${badge}${status}</span><span>${esc(opts.leagueName || g.venue)}</span></div></div>`;
+  return `<a class="game ${g.state}" href="#/match/${esc(g.league)}/${esc(g.id)}">${teams}
+    <div class="meta"><span class="status ${g.state}">${badge}${status}</span><span>${esc(opts.leagueName || g.venue)}</span></div></a>`;
 }
 
 const skeleton = n => '<div class="skeleton"></div>'.repeat(n);
@@ -369,10 +481,21 @@ async function renderLeague(slug, tab, token) {
   const lg = leagueBy(slug);
   if (!lg) return location.replace('#/leagues');
   setTitle(`${lg.flag} ${lg.name}`);
-  const seg = lg.cup ? '' : `<div class="seg">
-      <a href="#/league/${slug}/table" class="${tab === 'table' ? 'active' : ''}">Classement</a>
-      <a href="#/league/${slug}/teams" class="${tab === 'teams' ? 'active' : ''}">Équipes</a></div>`;
+  if (lg.cup && tab === 'table') tab = 'teams';
+  const seg = tabsHTML([...(lg.cup ? [] : [['table', 'Classement']]), ['teams', 'Équipes'], ['leaders', 'Meilleurs joueurs'], ['news', 'Actus']]
+    .map(([k, l]) => [k, l, `#/league/${slug}/${k}`]), tab);
   $('view').innerHTML = seg + skeleton(6);
+  if (tab === 'leaders' || tab === 'news') {
+    try {
+      const d = await pageApi(tab === 'leaders' ? { action: 'leaders', league: slug } : { action: 'news', league: slug }, 30 * 60000);
+      if (token !== navToken) return;
+      $('view').innerHTML = seg + (tab === 'leaders' ? leadersHTML(d, slug)
+        : (articlesHTML(d.articles) ? '<div style="height:8px"></div>' + articlesHTML(d.articles) : `<div class="msg"><div class="big">📰</div>Aucune actualité.</div>`));
+    } catch {
+      if (token === navToken) $('view').innerHTML = seg + errorBox('Données indisponibles pour le moment. Vérifiez votre connexion.');
+    }
+    return;
+  }
 
   if (tab === 'table' && !lg.cup) {
     try {
@@ -412,11 +535,25 @@ async function renderLeague(slug, tab, token) {
 }
 
 // ============ Vue : une équipe (résultats + prochains matchs) ============
-async function renderTeam(slug, id, token) {
+async function renderTeam(slug, id, tab, token) {
   const lg = leagueBy(slug);
   if (!lg) return location.replace('#/leagues');
   setTitle(lg.name);
-  $('view').innerHTML = skeleton(5);
+  const seg = tabsHTML([['matches', 'Matchs'], ['roster', 'Effectif'], ['news', 'Actus']].map(([k, l]) => [k, l, `#/team/${slug}/${id}/${k}`]), tab);
+  $('view').innerHTML = seg + skeleton(5);
+  if (tab !== 'matches') {
+    // nom et logo de l'équipe dans le titre
+    api({ action: 'team', league: slug, id }, 6 * 3600000).then(d => { if (token === navToken && d.team) setTitle(d.team.name || lg.name, d.team.logo); }).catch(() => {});
+    try {
+      const d = await pageApi(tab === 'roster' ? { action: 'roster', league: slug, id } : { action: 'news', league: slug, id }, 30 * 60000);
+      if (token !== navToken) return;
+      $('view').innerHTML = seg + (tab === 'roster' ? rosterHTML(d, slug)
+        : (articlesHTML(d.articles) ? '<div style="height:8px"></div>' + articlesHTML(d.articles) : `<div class="msg"><div class="big">📰</div>Aucune actualité.</div>`));
+    } catch {
+      if (token === navToken) $('view').innerHTML = seg + errorBox('Données indisponibles pour le moment. Vérifiez votre connexion.');
+    }
+    return;
+  }
   try {
     const d = await pageApi({ action: 'team', league: slug, id }, 2 * 60000);
     if (token !== navToken) return;
@@ -431,8 +568,8 @@ async function renderTeam(slug, id, token) {
       return !g.teams.some(t => t.winner) ? 'N' : me?.winner ? 'V' : 'D';
     });
     const opts = g => ({ showDate: true, forTeam: id, noRecord: true, leagueName: leagueBy(g.league)?.name });
-    let html = '';
-    if (team.record_summary || team.standing_summary || form.length) html += `<div class="game" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    let html = seg;
+    if (team.record_summary || team.standing_summary || form.length) html += `<div class="game" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div style="font-size:13px;color:var(--muted)">${esc(frSummary(team.standing_summary))}${team.record_summary ? `<br>Bilan (V-N-D) : ${esc(team.record_summary)}` : ''}</div>
         <div style="white-space:nowrap">${form.slice().reverse().map(r => `<span class="badge ${r}">${r}</span>`).join('')}</div></div>`;
     if (live.length) html += `<div class="section">🔴 En direct</div>` + live.map(g => gameHTML(g, opts(g))).join('');
@@ -441,7 +578,7 @@ async function renderTeam(slug, id, token) {
     if (!games.length) html += `<div class="msg"><div class="big">🗓️</div>Aucun match trouvé pour cette équipe.</div>`;
     $('view').innerHTML = html;
   } catch {
-    if (token === navToken) $('view').innerHTML = errorBox('Impossible de charger les matchs de cette équipe. Vérifiez votre connexion.');
+    if (token === navToken) $('view').innerHTML = seg + errorBox('Impossible de charger les matchs de cette équipe. Vérifiez votre connexion.');
   }
 }
 
@@ -485,7 +622,435 @@ async function loadLive(force) {
   liveTimerAll = setTimeout(() => !document.hidden && loadLive(), LIVE_MS);
 }
 
-// ============ Navigation (#/ , #/leagues , #/league/<slug>/<onglet> , #/team/<slug>/<id>) ============
+// ============ Traductions ============
+const STAT_FR = {
+  // Foot
+  possessionPct: 'Possession', totalShots: 'Tirs', shotsOnTarget: 'Tirs cadrés', shotPct: 'Précision des tirs', wonCorners: 'Corners',
+  foulsCommitted: 'Fautes', yellowCards: 'Cartons jaunes', redCards: 'Cartons rouges', offsides: 'Hors-jeu', saves: 'Arrêts',
+  penaltyKickGoals: 'Penalties marqués', penaltyKickShots: 'Penalties tirés', accuratePasses: 'Passes réussies', totalPasses: 'Passes',
+  passPct: 'Précision des passes', accurateCrosses: 'Centres réussis', totalCrosses: 'Centres', crossPct: 'Précision des centres',
+  totalLongBalls: 'Longs ballons', accurateLongBalls: 'Longs ballons réussis', longballPct: 'Précision des longs ballons',
+  blockedShots: 'Tirs contrés', effectiveTackles: 'Tacles réussis', totalTackles: 'Tacles', tacklePct: 'Tacles réussis (%)',
+  interceptions: 'Interceptions', effectiveClearance: 'Dégagements réussis', totalClearance: 'Dégagements',
+  // NBA
+  'fieldGoalsMade-fieldGoalsAttempted': 'Tirs réussis', fieldGoalPct: 'Adresse aux tirs',
+  'threePointFieldGoalsMade-threePointFieldGoalsAttempted': 'Tirs à 3 points', threePointFieldGoalPct: 'Adresse à 3 points',
+  'freeThrowsMade-freeThrowsAttempted': 'Lancers francs', freeThrowPct: 'Adresse aux lancers francs', totalRebounds: 'Rebonds',
+  offensiveRebounds: 'Rebonds offensifs', defensiveRebounds: 'Rebonds défensifs', assists: 'Passes décisives', steals: 'Interceptions',
+  blocks: 'Contres', turnovers: 'Balles perdues', teamTurnovers: "Balles perdues d'équipe", totalTurnovers: 'Balles perdues (total)',
+  technicalFouls: 'Fautes techniques', totalTechnicalFouls: 'Fautes techniques (total)', flagrantFouls: 'Fautes flagrantes',
+  turnoverPoints: 'Points sur balles perdues', fastBreakPoints: 'Points en contre-attaque', pointsInPaint: 'Points dans la raquette',
+  fouls: 'Fautes', largestLead: 'Plus gros écart', leadChanges: 'Changements de leader', leadPercentage: 'Temps passé en tête (%)',
+  // NFL (par libellé)
+  '1st Downs': 'Premiers essais', 'Passing 1st downs': 'Premiers essais à la passe', 'Rushing 1st downs': 'Premiers essais à la course',
+  '1st downs from penalties': 'Premiers essais sur pénalité', '3rd down efficiency': '3e tentatives converties', '4th down efficiency': '4e tentatives converties',
+  'Total Plays': 'Actions', 'Total Yards': 'Yards gagnés', 'Yards per Play': 'Yards par action', 'Total Drives': 'Séries offensives',
+  'Passing': 'Yards à la passe', 'Comp/Att': 'Passes réussies/tentées', 'Yards per pass': 'Yards par passe', 'Interceptions thrown': 'Interceptions subies',
+  'Sacks-Yards Lost': 'Sacks subis (yards)', 'Rushing': 'Yards à la course', 'Rushing Attempts': 'Courses', 'Yards per rush': 'Yards par course',
+  'Red Zone (Made-Att)': 'Zone rouge (réussies-tentées)', 'Penalties': 'Pénalités (yards)', 'Turnovers': 'Pertes de balle', 'Fumbles lost': 'Fumbles perdus',
+  'Defensive / Special Teams TDs': 'TD défense / équipes spéciales', 'Possession': 'Possession',
+  // NHL (par libellé)
+  'Blocked Shots': 'Tirs bloqués', 'Hits': 'Mises en échec', 'Takeaways': 'Récupérations', 'Shots': 'Tirs', 'Power Play Goals': 'Buts en supériorité',
+  'Power Play Opportunities': 'Supériorités numériques', 'Power Play Percentage': 'Réussite en supériorité (%)', 'Short Handed Goals': 'Buts en infériorité',
+  'Shootout Goals': 'Buts en tirs au but', 'Faceoffs Won': 'Mises au jeu gagnées', 'Faceoff Win Percent': 'Mises au jeu gagnées (%)',
+  'Giveaways': 'Revirements', 'Total Penalties': 'Pénalités', 'Penalty Minutes': 'Minutes de pénalité',
+  // MLB (par libellé)
+  'Hits ': 'Coups sûrs', 'Runs': 'Points', 'Errors': 'Erreurs', 'Home Runs': 'Coups de circuit', 'Strikeouts': 'Retraits sur prises', 'Walks': 'Buts sur balles',
+};
+const SOCCER_ORDER = ['possessionPct', 'totalShots', 'shotsOnTarget', 'blockedShots', 'wonCorners', 'offsides', 'foulsCommitted', 'yellowCards', 'redCards',
+  'saves', 'totalPasses', 'accuratePasses', 'passPct', 'totalCrosses', 'accurateCrosses', 'totalLongBalls', 'accurateLongBalls',
+  'totalTackles', 'effectiveTackles', 'interceptions', 'totalClearance', 'effectiveClearance', 'penaltyKickShots', 'penaltyKickGoals'];
+const HIDDEN_STATS = new Set(['shotPct', 'crossPct', 'longballPct', 'tacklePct', 'totalTechnicalFouls', 'teamTurnovers']);
+const CAT_FR = {
+  goalsLeaders: 'Meilleurs buteurs', assistsLeaders: 'Meilleurs passeurs', goals: 'Buts', assists: 'Passes décisives', points: 'Points',
+  pointsPerGame: 'Points par match', assistsPerGame: 'Passes décisives par match', reboundsPerGame: 'Rebonds par match', stealsPerGame: 'Interceptions par match',
+  blocksPerGame: 'Contres par match', fieldGoalPercentage: 'Adresse aux tirs', FreeThrowPct: 'Adresse aux lancers francs', '3PointPct': 'Adresse à 3 points',
+  '3PointsMadePerGame': 'Paniers à 3 points par match', doubleDouble: 'Double-doubles', minutesPerGame: 'Minutes par match', foulsPerGame: 'Fautes par match',
+  PER: 'Évaluation (PER)', NBARating: 'Note NBA', avgTurnovers: 'Balles perdues par match', rebounds: 'Rebonds',
+  passingYards: 'Yards à la passe', rushingYards: 'Yards à la course', receivingYards: 'Yards en réception', totalTackles: 'Plaquages', sacks: 'Sacks',
+  interceptions: 'Interceptions', passingTouchdowns: 'Touchdowns à la passe', rushingTouchdowns: 'Touchdowns à la course', receivingTouchdowns: 'Touchdowns en réception',
+  receptions: 'Réceptions', QBRating: 'Évaluation du quarterback', totalPoints: 'Points', kickingPoints: 'Points au pied',
+  plusMinus: '+/-', wins: 'Victoires', savePct: "Pourcentage d'arrêts", goalsAgainstAverage: 'Moyenne de buts encaissés', shutouts: 'Blanchissages',
+  powerPlayGoals: 'Buts en supériorité', shotsTotal: 'Tirs', penaltyMinutes: 'Minutes de pénalité',
+  avg: 'Moyenne au bâton', homeRuns: 'Coups de circuit', RBIs: 'Points produits', hits: 'Coups sûrs', stolenBases: 'Buts volés', ERA: 'Moyenne de points mérités',
+  strikeouts: 'Retraits sur prises', saves: 'Sauvetages', OPS: 'OPS', runs: 'Points marqués',
+};
+const GROUP_FR = {
+  Goalkeeper: 'Gardiens', Defender: 'Défenseurs', Midfielder: 'Milieux', Forward: 'Attaquants', Attacker: 'Attaquants',
+  offense: 'Attaque', defense: 'Défense', specialTeam: 'Équipes spéciales', Guard: 'Arrières', Center: 'Pivots',
+  Centers: 'Centres', 'Left Wings': 'Ailiers gauches', 'Right Wings': 'Ailiers droits', Defense: 'Défenseurs', Goalies: 'Gardiens', Goalie: 'Gardiens',
+  'Left Wing': 'Ailiers gauches', 'Right Wing': 'Ailiers droits', Pitcher: 'Lanceurs', Catcher: 'Receveurs', Infielder: 'Joueurs de champ intérieur',
+  Outfielder: 'Voltigeurs', 'Designated Hitter': 'Frappeurs désignés', 'Relief Pitcher': 'Releveurs', 'Starting Pitcher': 'Lanceurs partants',
+  passing: 'Passes', rushing: 'Courses', receiving: 'Réceptions', fumbles: 'Fumbles', defensive: 'Défense', kickReturns: 'Retours de kickoff',
+  puntReturns: 'Retours de punt', kicking: 'Coups de pied', punting: 'Punts', forwards: 'Attaquants', defenses: 'Défenseurs', goalies: 'Gardiens',
+  skaters: 'Joueurs', batting: 'Frappeurs', pitching: 'Lanceurs', fielding: 'Défense',
+};
+const NBA_COLS = { MIN: 'MIN', PTS: 'PTS', FG: 'TIRS', '3PT': '3PTS', FT: 'LF', REB: 'REB', AST: 'PD', TO: 'BP', STL: 'INT', BLK: 'CTR', OREB: 'RO', DREB: 'RD', PF: 'F' };
+// Colonnes affichées au hockey (les autres sont trop nombreuses pour un téléphone)
+const NHL_COLS = { forwards: ['G', 'A', '+/-', 'SOG', 'TOI', 'PIM', 'HT', 'BS'], defenses: ['G', 'A', '+/-', 'SOG', 'TOI', 'PIM', 'HT', 'BS'],
+  skaters: ['G', 'A', '+/-', 'SOG', 'TOI', 'PIM'], goalies: ['SA', 'GA', 'SV', 'SV%', 'TOI'] };
+const INJ_FR = { 'Day-To-Day': 'Incertain (au jour le jour)', Out: 'Absent', Questionable: 'Incertain', Doubtful: 'Douteux', 'Injured Reserve': 'Liste des blessés',
+  Suspension: 'Suspendu', Probable: 'Probable', 'Ten Day IL': 'Liste des blessés (10 j)', 'Fifteen Day IL': 'Liste des blessés (15 j)', 'Sixty Day IL': 'Liste des blessés (60 j)' };
+const EVENT_FR = { goal: ['⚽', 'But'], 'penalty-goal': ['⚽', 'But sur penalty'], 'own-goal': ['⚽', 'But contre son camp'], yellow: ['🟨', 'Carton jaune'],
+  red: ['🟥', 'Carton rouge'], 'second-yellow': ['🟨🟥', 'Second carton jaune'], sub: ['🔁', 'Remplacement'], 'penalty-miss': ['❌', 'Penalty manqué'] };
+const SCORE_FR = { Touchdown: 'Touchdown', 'Field Goal': 'Field goal', 'Field Goal Good': 'Field goal', Safety: 'Safety', 'Extra Point': 'Transformation',
+  Goal: 'But', 'Power Play Goal': 'But en supériorité', 'Short Handed Goal': 'But en infériorité', 'Empty Net Goal': 'But dans le filet désert',
+  'Passing Touchdown': 'Touchdown à la passe', 'Rushing Touchdown': 'Touchdown à la course', 'Two-Point Conversion': 'Conversion à 2 points' };
+
+const frDetail = s => ({ HT: 'Mi-temps', Halftime: 'Mi-temps', FT: 'Terminé', Final: 'Terminé', 'Final/OT': 'Terminé (prol.)', AET: 'Terminé (prol.)',
+  'FT-Pens': 'Terminé (t.a.b.)', 'End of 1st': 'Fin de la 1re', 'End of 2nd': 'Fin de la 2e', 'End of 3rd': 'Fin de la 3e', Postponed: 'Reporté', Canceled: 'Annulé' })[s] || String(s || '')
+  .replace(/\b(\d)(st|nd|rd|th)\b/g, (_, n) => n + (n === '1' ? 're' : 'e')).replace(/\bOT\b/, 'Prol.').replace(/^End of /, 'Fin de la ')
+  .replace(/^(Top|Bot|Bottom|Mid|Middle) /, (_, w) => ({ Top: 'Début ', Mid: 'Milieu ', Middle: 'Milieu ' })[w] || 'Fin ') || s;
+const longDate = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dayMonth = iso => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' });
+const toDecimal = ml => { const n = Number(ml); return !n ? null : (n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(2); };
+const resultFR = r => ({ W: 'V', L: 'D', D: 'N', T: 'N' })[r] || r || '';
+const periodName = (sport, n) => {
+  if (!n) return '';
+  if (sport === 'hockey') return n <= 3 ? `${n}${n === 1 ? 're' : 'e'} période` : 'Prolongation';
+  if (sport === 'baseball') return `${n}${n === 1 ? 're' : 'e'} manche`;
+  return n <= 4 ? `${n}${n === 1 ? 'er' : 'e'} quart-temps` : 'Prolongation';
+};
+const headshot = (src, cls = 'hs') => src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
+const tabsHTML = (tabs, active, attr = 'href') => `<div class="tabs">${tabs.map(([k, label, href]) =>
+  attr === 'href' ? `<a href="${href}" class="${k === active ? 'active' : ''}">${label}</a>`
+                  : `<button data-tab="${k}" class="${k === active ? 'active' : ''}">${label}</button>`).join('')}</div>`;
+const section = (title, body) => body ? `<div class="section">${title}</div>${body}` : '';
+const articlesHTML = list => list?.length ? `<div class="box">${list.map(a => `
+  <a class="art" href="${esc(a.url || '#')}" target="_blank" rel="noopener">
+    ${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+    <span><b>${esc(a.headline)}</b>${a.description ? `<small>${esc(a.description)}</small>` : ''}
+    ${a.published ? `<small>${esc(shortDate(a.published))} · ESPN (en anglais)</small>` : ''}</span></a>`).join('')}</div>` : '';
+
+// Nombre d'une statistique (« 39-86 » -> 39, « 30:40 » -> 30.67, « 65.7 » -> 65.7)
+function statNum(v) {
+  const s = String(v ?? '');
+  if (/^\d+:\d+$/.test(s)) { const [m, sec] = s.split(':').map(Number); return m + sec / 60; }
+  const n = parseFloat(s.replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+function statValue(name, v, sport) {
+  if (sport === 'soccer' && /Pct$/.test(name)) {
+    const n = Number(v);
+    if (name === 'possessionPct') return `${v} %`;
+    return !isNaN(n) && n <= 1 ? `${Math.round(n * 100)} %` : `${v} %`;
+  }
+  if (sport === 'basketball' && /Pct$|Percentage$/.test(name)) return `${v} %`;
+  return v;
+}
+
+// ============ Vue : fiche d'un match ============
+let matchState = { key: null, data: null, side: 0 };
+let matchTimer = null;
+const MATCH_TABS = ['resume', 'stats', 'compos', 'joueurs', 'direct', 'infos'];
+
+async function renderMatch(slug, id, token) {
+  const lg = leagueBy(slug);
+  if (!lg) return location.replace('#/');
+  setTitle(`${lg.flag} ${lg.name}`);
+  const key = `${slug}/${id}`;
+  if (matchState.key !== key) { matchState = { key, data: null, side: 0 }; $('view').innerHTML = skeleton(4); }
+  else if (matchState.data) drawMatch();
+  await refreshMatch(slug, id, token);
+}
+async function refreshMatch(slug, id, token) {
+  clearTimeout(matchTimer);
+  spin(true);
+  try {
+    const d = await pageApi({ action: 'match', league: slug, id }, 15000);
+    if (token !== navToken) return;
+    if (d.error) throw new Error(d.error);
+    matchState.data = d;
+    drawMatch();
+  } catch {
+    if (token === navToken && !matchState.data) $('view').innerHTML = errorBox('Fiche du match indisponible pour le moment. Vérifiez votre connexion.');
+  }
+  if (token !== navToken) return;
+  spin(false);
+  const m = matchState.data;
+  const live = m && (m.state === 'in' || (m.state === 'pre' && Date.parse(m.date) - Date.now() < 2 * 60000));
+  // En direct : la fiche se met à jour toute seule toutes les 30 s
+  if (live) matchTimer = setTimeout(() => { if (token === navToken && !document.hidden) refreshMatch(slug, id, token); }, LIVE_MS);
+  $('foot').textContent = m?.syncedAt ? `Mis à jour à ${new Date(m.syncedAt).toLocaleTimeString('fr-FR')}${live ? ' · actualisation toutes les 30 s' : ''} · Données ESPN · ${VERSION}` : '';
+}
+
+function drawMatch() {
+  const m = matchState.data;
+  const soccer = m.sport === 'soccer';
+  const home = m.teams.find(t => t.homeAway === 'home') || m.teams[0] || {};
+  const away = m.teams.find(t => t.homeAway === 'away') || m.teams[1] || {};
+  const D = soccer ? [home, away] : [away, home]; // ordre d'affichage (comme dans la liste des matchs)
+  const sideOf = teamId => String(D[1].id) === String(teamId) ? 1 : 0;
+  const byTeam = (list, i) => list?.find(x => String(x.teamId) === String(D[i].id));
+  const tabs = [['resume', 'Résumé']];
+  if (m.teamStats?.length) tabs.push(['stats', 'Stats']);
+  if (m.lineups?.length) tabs.push(['compos', 'Compos']);
+  if (m.players?.length) tabs.push(['joueurs', 'Joueurs']);
+  if (m.plays?.length) tabs.push(['direct', m.state === 'in' ? 'Direct' : soccer ? 'Commentaires' : 'Actions']);
+  tabs.push(['infos', 'Infos']);
+  let tab = route().tab;
+  if (!tabs.some(t => t[0] === tab)) tab = 'resume';
+
+  // En-tête : équipes, score, statut
+  const status = m.state === 'in' ? `<span class="status in">${esc(frDetail(m.detail) || 'En direct')}</span>`
+    : m.state === 'post' ? `<span class="status post">${esc(frDetail(m.detail) || 'Terminé')}</span>`
+    : esc(m.date ? `${shortDate(m.date)} · ${hhmm(m.date)}` : '');
+  const score = m.state === 'pre' ? `<span class="vs">${m.date ? hhmm(m.date) : '–'}</span>`
+    : `${esc(D[0].score ?? '0')}<span class="dash">-</span>${esc(D[1].score ?? '0')}`;
+  const teamLink = t => `<a class="mteam ${m.state === 'post' && D.some(x => x.winner) && !t.winner ? 'lost' : ''}" href="#/team/${esc(m.league)}/${esc(t.id)}">
+      ${img(t.logo)}<span>${esc(t.name)}</span>${t.record ? `<small>${esc(t.record)}</small>` : ''}</a>`;
+  let head = `<div class="mhead">
+    <div class="mrow">${teamLink(D[0])}<div class="mscore">${score}</div>${teamLink(D[1])}</div>
+    <div class="mstatus">${status}${D[0].shootout != null && D[1].shootout != null ? ` · t.a.b. ${esc(D[0].shootout)}-${esc(D[1].shootout)}` : ''}</div>`;
+  if (soccer) {
+    const goals = [[], []];
+    for (const e of m.events || []) if (/goal/.test(e.kind)) {
+      // un but contre son camp est attribué par ESPN à l'équipe qui en profite
+      goals[sideOf(e.teamId)].push(`${esc(e.p1 || '?')} ${esc(e.clock || '')}${e.kind === 'own-goal' ? ' (csc)' : e.kind === 'penalty-goal' ? ' (pen.)' : ''}`);
+    }
+    if (goals[0].length || goals[1].length) head += `<div class="scorers"><div>${goals[0].join('<br>')}</div><div>${goals[1].join('<br>')}</div></div>`;
+  } else if (D[0].lines?.length) {
+    const n = Math.max(D[0].lines.length, D[1].lines.length);
+    const lab = i => m.sport === 'basketball' || m.sport === 'football' ? (i < 4 ? `Q${i + 1}` : `P${i - 3}`) : m.sport === 'hockey' ? (i < 3 ? `${i + 1}` : i === 3 ? 'P' : 'TAB') : `${i + 1}`;
+    head += `<div class="scroll lines"><table><tr><th class="nm"></th>${Array.from({ length: n }, (_, i) => `<th>${lab(i)}</th>`).join('')}<th>T</th></tr>
+      ${D.map(t => `<tr><td class="nm">${esc(t.abbr || t.name)}</td>${Array.from({ length: n }, (_, i) => `<td>${esc(t.lines[i] ?? '')}</td>`).join('')}<td class="pts">${esc(t.score ?? '')}</td></tr>`).join('')}
+      </table></div>`;
+  }
+  head += '</div>';
+
+  let body = '';
+  if (tab === 'resume') body = matchSummary(m, D, sideOf, byTeam);
+  else if (tab === 'stats') body = matchStats(m, D);
+  else if (tab === 'compos') body = matchLineups(m, D, byTeam);
+  else if (tab === 'joueurs') body = matchPlayers(m, D, byTeam);
+  else if (tab === 'direct') body = matchPlays(m, D, sideOf);
+  else body = matchInfos(m, D, byTeam);
+  const y = window.scrollY;
+  $('view').innerHTML = head + tabsHTML(tabs, tab, 'button') + body;
+  window.scrollTo(0, y);
+  $('view').querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    const r = route();
+    history.replaceState(null, '', `#/match/${r.slug}/${r.id}/${b.dataset.tab}`);
+    drawMatch();
+  });
+  $('view').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { matchState.side = Number(b.dataset.side); drawMatch(); });
+}
+
+const sideSwitch = (D, active) => `<div class="seg">${D.map((t, i) =>
+  `<button data-side="${i}" class="${i === active ? 'active' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
+
+function matchSummary(m, D, sideOf, byTeam) {
+  const soccer = m.sport === 'soccer';
+  let html = '';
+  if (m.winProb && m.state !== 'post') {
+    const pHome = Math.round(m.winProb.now * 100);
+    const p = soccer ? [pHome, 100 - pHome] : [100 - pHome, pHome];
+    html += section('Probabilité de victoire', `<div class="box pad"><div class="vals2"><span>${esc(D[0].abbr || D[0].name)} ${p[0]} %</span><span>${p[1]} % ${esc(D[1].abbr || D[1].name)}</span></div>
+      <div class="wpbar"><i style="width:${p[0]}%"></i><i style="width:${p[1]}%"></i></div></div>`);
+  }
+  if (soccer && m.events?.length) {
+    const sc = [0, 0];
+    html += section('Faits du match', `<div class="box">${m.events.map(e => {
+      const s = sideOf(e.teamId);
+      const [ico, label] = EVENT_FR[e.kind] || ['•', e.kind];
+      let who = `<b>${esc(e.p1 || label)}</b>`, sub = label;
+      if (/goal/.test(e.kind)) { sc[s]++; sub = `${label}${e.p2 && e.kind === 'goal' ? ` · passe de ${esc(e.p2)}` : ''}`; who += ` <span class="sc2">${sc[0]}-${sc[1]}</span>`; }
+      if (e.kind === 'sub') { who = `<b>↑ ${esc(e.p1 || '?')}</b>`; sub = `↓ ${esc(e.p2 || '?')}`; }
+      return `<div class="ev ${s ? 'away' : ''}"><span class="min">${esc(e.clock || '')}</span><span class="ico">${ico}</span><span class="who">${who}<small>${sub}</small></span></div>`;
+    }).join('')}</div>`);
+  } else if (!soccer && m.events?.length) {
+    let per = null;
+    html += section('Points marqués', `<div class="box">${m.events.map(e => {
+      let h = '';
+      if (e.period !== per) { per = e.period; h = `<div class="evh">${esc(periodName(m.sport, per))}</div>`; }
+      const t = D[sideOf(e.teamId)];
+      // score « extérieur-domicile » chez ESPN : même ordre que l'affichage US
+      return h + `<div class="ev">${img(t.logo)}<span class="who"><b>${esc(SCORE_FR[e.label] || e.label || 'Point')}</b> <span class="sc2">${esc(e.score || '')}</span>
+        <small>${esc(e.clock || '')}${e.text ? ' · ' + esc(e.text) : ''}</small></span></div>`;
+    }).join('')}</div>`);
+  }
+  if (m.leaders?.length) {
+    const L = [byTeam(m.leaders, 0), byTeam(m.leaders, 1)];
+    const names = [...new Set([...(L[0]?.cats || []), ...(L[1]?.cats || [])].map(c => c.name))];
+    if (names.length) html += section('Meilleurs joueurs', `<div class="box">${names.map(n => {
+      const c = [L[0]?.cats.find(x => x.name === n), L[1]?.cats.find(x => x.name === n)];
+      const title = CAT_FR[n] || c[0]?.title || c[1]?.title || n;
+      const cell = (x, right) => x ? `<a href="#/player/${esc(m.league)}/${esc(x.playerId)}" class="${right ? 'r' : ''}"><b>${esc(x.value)}</b> ${esc(x.player)}</a>` : '<span></span>';
+      return `<div class="lead2"><div class="t">${esc(title)}</div><div class="row">${cell(c[0])}${cell(c[1], true)}</div></div>`;
+    }).join('')}</div>`);
+  }
+  if (m.state === 'pre') html += matchInfos(m, D, byTeam);
+  else if (!html) html = `<div class="msg"><div class="big">⏳</div>Pas encore de faits marquants.</div>`;
+  return html;
+}
+
+function matchStats(m, D) {
+  const soccer = m.sport === 'soccer';
+  let rows = m.teamStats.filter(s => !HIDDEN_STATS.has(s.name));
+  if (soccer) rows.sort((a, b) => (SOCCER_ORDER.indexOf(a.name) + 1 || 99) - (SOCCER_ORDER.indexOf(b.name) + 1 || 99));
+  return `<div class="box"><div class="stat hdr"><div class="vals"><span>${img(D[0].logo)}</span><span></span><span>${img(D[1].logo)}</span></div></div>${rows.map(s => {
+    const v = soccer ? [s.home, s.away] : [s.away, s.home];
+    const n = v.map(statNum), tot = n[0] + n[1];
+    const w = tot ? n.map(x => Math.round(x / tot * 100)) : [0, 0];
+    const better = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1;
+    return `<div class="stat"><div class="vals"><span class="${better === 0 ? 'hi' : ''}">${esc(statValue(s.name, v[0], m.sport))}</span>
+      <span>${esc(STAT_FR[s.name] || STAT_FR[s.label] || s.label)}</span><span class="${better === 1 ? 'hi' : ''}">${esc(statValue(s.name, v[1], m.sport))}</span></div>
+      <div class="bars"><div><i style="width:${w[0]}%"></i></div><div><i style="width:${w[1]}%"></i></div></div></div>`;
+  }).join('')}</div>`;
+}
+
+function playerTags(p) {
+  const t = [];
+  for (const e of p.events || []) {
+    if (e.goal) t.push(`⚽ ${esc(e.clock || '')}`);
+    if (e.ownGoal) t.push(`⚽ csc ${esc(e.clock || '')}`);
+    if (e.assist) t.push(`🅰️ ${esc(e.clock || '')}`);
+    if (e.yellow) t.push(`🟨 ${esc(e.clock || '')}`);
+    if (e.red) t.push(`🟥 ${esc(e.clock || '')}`);
+    if (e.sub) t.push(`${p.subIn ? '<span class="up">↑</span>' : '<span class="down">↓</span>'} ${esc(e.clock || '')}`);
+  }
+  return t.join(' ');
+}
+function matchLineups(m, D, byTeam) {
+  const side = matchState.side;
+  const lu = byTeam(m.lineups, side);
+  if (!lu) return sideSwitch(D, side) + `<div class="msg"><div class="big">📋</div>Composition pas encore annoncée.</div>`;
+  const row = p => `<a class="pl" href="#/player/${esc(m.league)}/${esc(p.id)}"><span class="num">${esc(p.num || '')}</span>
+    <span class="nm">${esc(p.name)}<small>${esc(p.pos && p.pos !== 'SUB' ? p.pos : '')}</small></span><span class="tags">${playerTags(p)}</span></a>`;
+  const starters = lu.players.filter(p => p.starter).sort((a, b) => a.place - b.place);
+  const subs = lu.players.filter(p => !p.starter).sort((a, b) => (b.subIn - a.subIn));
+  return sideSwitch(D, side)
+    + section(`Titulaires${lu.formation ? ' · ' + esc(lu.formation) : ''}`, `<div class="box">${starters.map(row).join('')}</div>`)
+    + section('Remplaçants', subs.length ? `<div class="box">${subs.map(row).join('')}</div>` : '');
+}
+
+function statTable(league, sport, g, totals) {
+  let idx = g.labels.map((_, i) => i);
+  if (sport === 'hockey' && NHL_COLS[g.name]) idx = NHL_COLS[g.name].map(l => g.labels.indexOf(l)).filter(i => i >= 0);
+  const lab = l => sport === 'basketball' ? (NBA_COLS[l] || l) : l;
+  const players = g.players.slice().sort((a, b) => (b.starter - a.starter));
+  return `<div class="tablewrap scroll"><table>
+    <tr><th class="nm">${esc(GROUP_FR[g.name] || (sport === 'basketball' ? 'Joueur' : g.title || ''))}</th>${idx.map(i => `<th>${esc(lab(g.labels[i]))}</th>`).join('')}</tr>
+    ${players.map(p => `<tr class="${p.starter && sport === 'basketball' ? 'st' : ''}"><td class="nm"><a href="#/player/${esc(league)}/${esc(p.id)}">${esc(p.name)}</a>${p.pos ? ` <small>${esc(p.pos)}</small>` : ''}</td>
+      ${p.dnp || !p.stats.length ? `<td colspan="${idx.length}" class="dnp">N'a pas joué</td>` : idx.map(i => `<td>${esc(p.stats[i] ?? '')}</td>`).join('')}</tr>`).join('')}
+    ${totals && g.totals?.some(x => x) ? `<tr class="tot"><td class="nm">Total</td>${idx.map(i => `<td>${esc(g.totals[i] ?? '')}</td>`).join('')}</tr>` : ''}
+  </table></div>`;
+}
+function matchPlayers(m, D, byTeam) {
+  const side = matchState.side;
+  const t = byTeam(m.players, side);
+  if (!t) return sideSwitch(D, side) + `<div class="msg"><div class="big">📋</div>Statistiques des joueurs pas encore disponibles.</div>`;
+  const legend = m.sport === 'basketball' ? `<div class="note">PTS points · TIRS tirs réussis-tentés · 3PTS à 3 points · LF lancers francs · REB rebonds · PD passes décisives · INT interceptions · CTR contres · BP balles perdues · F fautes</div>` : '';
+  return sideSwitch(D, side) + t.groups.map(g => (t.groups.length > 1 ? `<div class="section">${esc(GROUP_FR[g.name] || g.title || '')}</div>` : '<div style="height:10px"></div>')
+    + statTable(m.league, m.sport, g, true)).join('') + legend;
+}
+
+function matchPlays(m, D, sideOf) {
+  const soccer = m.sport === 'soccer';
+  return `<div class="note">Commentaire fourni par ESPN, en anglais.</div><div class="box">${m.plays.map(p => {
+    const t = !soccer && p.teamId ? D[sideOf(p.teamId)] : null;
+    return `<div class="ev play ${p.scoring ? 'scoring' : ''}"><span class="min">${esc(p.clock || '')}${!soccer && p.period ? `<small>${esc(p.period.replace(' Quarter', 'e QT').replace(' Period', 'e pér.'))}</small>` : ''}</span>
+      ${t ? img(t.logo) : ''}<span class="who">${esc(p.text)}${p.scoring && p.score ? ` <span class="sc2">${esc(p.score)}</span>` : ''}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function matchInfos(m, D, byTeam) {
+  const soccer = m.sport === 'soccer';
+  let html = '';
+  const kv = [];
+  if (m.date) kv.push(['Date', longDate(m.date)], [soccer ? "Coup d'envoi" : 'Début', hhmm(m.date)]);
+  if (m.venue) kv.push(['Lieu', m.venue + (m.city ? ` (${m.city})` : '')]);
+  if (m.attendance) kv.push(['Spectateurs', Number(m.attendance).toLocaleString('fr-FR')]);
+  if (m.officials?.length) kv.push([m.officials.length > 1 ? 'Arbitres' : 'Arbitre', m.officials.join(', ')]);
+  if (m.broadcasts?.length) kv.push(['Diffusion (États-Unis)', m.broadcasts.join(', ')]);
+  html += section('Le match', `<div class="box pad"><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`);
+
+  if (m.odds && (m.odds.home != null || m.odds.away != null)) {
+    const o = m.odds;
+    const cells = soccer ? [[D[0].name, o.home], ['Nul', o.draw], [D[1].name, o.away]] : [[D[0].name, o.away], [D[1].name, o.home]];
+    html += section('Cotes', `<div class="box pad"><div class="odds">${cells.filter(c => c[1] != null).map(([n, v]) =>
+      `<div><small>${esc(n)}</small><b>${esc(toDecimal(v) ?? '–')}</b></div>`).join('')}</div>
+      <div class="note" style="margin:8px 0 0">${o.overUnder != null ? `Plus/moins : ${esc(o.overUnder)} ${soccer ? 'buts' : 'points'} · ` : ''}${esc(o.provider || '')} (cotes américaines converties)</div></div>`);
+  }
+  if (m.lastFive?.length) html += section('Forme (5 derniers matchs)', `<div class="box">${D.map((t, i) => {
+    const f = byTeam(m.lastFive, i);
+    if (!f?.games?.length) return '';
+    return `<div class="form"><div class="fh">${img(t.logo)}<b>${esc(t.name)}</b><span>${f.games.map(g => `<span class="badge ${resultFR(g.result)}">${resultFR(g.result)}</span>`).join('')}</span></div>
+      ${f.games.map(g => `<div class="fg"><span>${g.date ? esc(dayMonth(g.date)) : ''}</span><span>${g.atVs === '@' ? 'à' : 'vs'} ${esc(g.opp)}</span><b>${esc(g.score || '')}</b></div>`).join('')}</div>`;
+  }).join('')}</div>`);
+  if (m.h2h?.games?.length) html += section('Face-à-face', `<div class="box">${m.h2h.games.map(g => {
+    const [a, b] = g.teams;
+    return a && b ? `<a class="h2h" href="#/match/${esc(m.league)}/${esc(g.id)}"><span class="d">${g.date ? esc(dayMonth(g.date)) : ''}<small>${esc((g.comp || '').replace(/^\d{4}-\d{2} /, ''))}</small></span>
+      <span class="${a.winner ? 'w' : ''}">${esc(a.name)}</span><b>${esc(a.score ?? '')}-${esc(b.score ?? '')}</b><span class="${b.winner ? 'w' : ''}">${esc(b.name)}</span></a>` : '';
+  }).join('')}</div>`);
+  if (m.injuries?.length) html += section('Blessés et absents', `<div class="box">${D.map((t, i) => {
+    const inj = byTeam(m.injuries, i);
+    return inj ? `<div class="evh">${esc(t.name)}</div>${inj.list.map(p => `<a class="pl" href="#/player/${esc(m.league)}/${esc(p.id)}"><span class="nm">${esc(p.name)}${p.pos ? ` <small style="display:inline">${esc(p.pos)}</small>` : ''}<small>${esc(INJ_FR[p.status] || p.status || '')}${p.detail ? ' · ' + esc(p.detail) : ''}${p.ret ? ` · retour prévu le ${esc(new Date(p.ret).toLocaleDateString('fr-FR'))}` : ''}</small></span></a>`).join('')}` : '';
+  }).join('')}</div>`);
+  html += section('Actualités', articlesHTML(m.news));
+  return html;
+}
+
+// ============ Vue : effectif / actualités d'une équipe ============
+function rosterHTML(d, league) {
+  const lg = leagueBy(league);
+  const soccer = lg?.sport === 'soccer';
+  let html = d.coach ? `<div class="box pad" style="margin-top:12px"><dl class="kv"><dt>Entraîneur</dt><dd>${esc(d.coach)}</dd></dl></div>` : '';
+  html += (d.groups || []).map(g => section(esc(GROUP_FR[g.name] || g.name) + ` (${g.players.length})`, `<div class="box">${g.players.map(p => {
+    const s = p.stats || {};
+    const extra = soccer ? [s.appearances && `${s.appearances} m.`, s.totalGoals && s.totalGoals !== '0' && `⚽ ${s.totalGoals}`, s.goalAssists && s.goalAssists !== '0' && `🅰️ ${s.goalAssists}`].filter(Boolean).join(' · ') : '';
+    const info = [p.pos, p.age && `${p.age} ans`, p.height && `${p.height} cm`, p.nat].filter(Boolean).join(' · ');
+    return `<a class="pl" href="#/player/${esc(league)}/${esc(p.id)}"><span class="num">${esc(p.num || '')}</span>${headshot(p.headshot)}
+      <span class="nm">${esc(p.name)}${p.injured ? ' 🩹' : ''}<small>${esc(info)}</small></span><span class="tags">${extra}</span></a>`;
+  }).join('')}</div>`)).join('');
+  return html || `<div class="msg"><div class="big">🤷</div>Effectif indisponible.</div>`;
+}
+
+// ============ Vue : meilleurs joueurs d'un championnat ============
+function leadersHTML(d, league) {
+  const lg = leagueBy(league);
+  const soccer = lg?.sport === 'soccer';
+  const cats = d.cats || [];
+  if (!cats.length) return `<div class="msg"><div class="big">📊</div>Statistiques indisponibles pour le moment.</div>`;
+  return cats.map(c => section(esc(CAT_FR[c.name] || c.title), `<div class="box">${c.rows.slice(0, soccer ? 15 : 5).map((r, i) => `
+    <a class="pl" href="#/player/${esc(league)}/${esc(r.id)}"><span class="num">${i + 1}</span>${img(r.logo)}
+      <span class="nm">${esc(r.name)}<small>${esc(r.team || '')}${r.matches ? ` · ${esc(r.matches)} matchs` : ''}</small></span><span class="big2">${esc(r.value ?? '')}</span></a>`).join('')}</div>`)).join('');
+}
+
+// ============ Vue : fiche d'un joueur ============
+async function renderPlayer(slug, id, token) {
+  const lg = leagueBy(slug);
+  if (!lg) return location.replace('#/leagues');
+  setTitle('Joueur');
+  $('view').innerHTML = skeleton(4);
+  try {
+    const p = await pageApi({ action: 'player', league: slug, id }, 30 * 60000);
+    if (token !== navToken) return;
+    if (p.error) throw new Error(p.error);
+    setTitle(p.name || 'Joueur');
+    const bio = [['Poste', p.pos], ['Numéro', p.jersey], ['Âge', p.age && `${p.age} ans`], ['Né le', p.dob], ['Lieu de naissance', p.birthPlace],
+      ['Nationalité', p.nat], ['Taille', p.height], ['Poids', p.weight], ['Draft', p.draft], ['Expérience', p.experience]].filter(x => x[1]);
+    let html = `<div class="pchead">${headshot(p.headshot, 'big')}<div><b>${esc(p.name)}</b>
+      ${p.team ? `<a href="#/team/${esc(slug)}/${esc(p.team.id)}">${img(p.team.logo)}<span>${esc(p.team.name)}</span></a>` : ''}</div></div>`;
+    if (p.summary?.length) html += `<div class="chips2">${p.summary.map(s => `<div><b>${esc(s.value)}</b><small>${esc(s.label)}</small></div>`).join('')}</div>`;
+    if (bio.length) html += section('Profil', `<div class="box pad"><dl class="kv">${bio.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`);
+    if (p.stats?.splits?.length) html += section('Statistiques de la saison', `<div class="tablewrap scroll"><table>
+      <tr><th class="nm"></th>${p.stats.labels.map((l, i) => `<th title="${esc(p.stats.names[i] || '')}">${esc(l)}</th>`).join('')}</tr>
+      ${p.stats.splits.map(s => `<tr><td class="nm">${esc(s.title.replace('Regular Season', 'Saison régulière').replace('Career', 'Carrière').replace(/^\d{4}-\d{2} /, ''))}</td>${s.stats.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}
+      </table></div><div class="note">${p.stats.labels.map((l, i) => `${esc(l)} : ${esc(p.stats.names[i] || '')}`).join(' · ')}</div>`);
+    if (p.gameLog?.games?.length) html += section('Derniers matchs', `<div class="tablewrap scroll"><table>
+      <tr><th class="nm">Match</th><th></th>${p.gameLog.labels.map(l => `<th>${esc(l)}</th>`).join('')}</tr>
+      ${p.gameLog.games.map(g => `<tr><td class="nm"><a href="#/match/${esc(slug)}/${esc(g.id)}">${g.date ? esc(dayMonth(g.date)) : ''} ${g.atVs === '@' ? 'à' : 'vs'} ${esc(g.opp || '')}</a></td>
+        <td>${g.result ? `<span class="badge ${resultFR(g.result)}">${resultFR(g.result)}</span>${esc(g.score || '')}` : ''}</td>${g.stats.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}
+      </table></div>`);
+    html += section('Actualités', articlesHTML(p.news));
+    $('view').innerHTML = html;
+  } catch {
+    if (token === navToken) $('view').innerHTML = errorBox('Fiche du joueur indisponible pour le moment.');
+  }
+}
+
+// ============ Navigation (#/ , #/leagues , #/league/<slug>/<onglet> , #/team/<slug>/<id>/<onglet> , #/match/<slug>/<id>/<onglet> , #/player/<slug>/<id>) ============
 let navToken = 0;
 let forceRefresh = false; // posé par le bouton ⟳, consommé par la prochaine requête de page
 // Requête d'une page : après ⟳, on ignore le cache local et le serveur relit ESPN
@@ -496,8 +1061,10 @@ function pageApi(params, maxAgeMs) {
 function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 'leagues') return { name: 'leagues' };
-  if (p[0] === 'league' && p[1]) return { name: 'league', slug: p[1], tab: p[2] === 'teams' ? 'teams' : 'table' };
-  if (p[0] === 'team' && p[1] && p[2]) return { name: 'team', slug: p[1], id: p[2] };
+  if (p[0] === 'league' && p[1]) return { name: 'league', slug: p[1], tab: ['teams', 'leaders', 'news'].includes(p[2]) ? p[2] : 'table' };
+  if (p[0] === 'team' && p[1] && p[2]) return { name: 'team', slug: p[1], id: p[2], tab: ['roster', 'news'].includes(p[3]) ? p[3] : 'matches' };
+  if (p[0] === 'match' && p[1] && p[2]) return { name: 'match', slug: p[1], id: p[2], tab: MATCH_TABS.includes(p[3]) ? p[3] : 'resume' };
+  if (p[0] === 'player' && p[1] && p[2]) return { name: 'player', slug: p[1], id: p[2] };
   return { name: 'matches' };
 }
 function setTitle(text, logo) { $('title').innerHTML = (logo ? `<img src="${esc(logo)}" alt="">` : '') + `<span>${esc(text)}</span>`; }
@@ -506,6 +1073,7 @@ function spin(on) { $('refresh').classList.toggle('spin', on); }
 function navigate() {
   const r = route(), token = ++navToken;
   spin(false);
+  clearTimeout(matchTimer);
   $('matchBar').classList.toggle('hidden', r.name !== 'matches');
   $('back').classList.toggle('hidden', r.name === 'matches' || r.name === 'leagues');
   $('refresh').classList.toggle('hidden', r.name === 'leagues');
@@ -516,7 +1084,9 @@ function navigate() {
   if (r.name === 'matches') { setTitle('Matchs'); loadDay(); }
   else if (r.name === 'leagues') { setTitle('Championnats'); renderLeagues(); }
   else if (r.name === 'league') renderLeague(r.slug, r.tab, token);
-  else renderTeam(r.slug, r.id, token);
+  else if (r.name === 'team') renderTeam(r.slug, r.id, r.tab, token);
+  else if (r.name === 'match') renderMatch(r.slug, r.id, token);
+  else renderPlayer(r.slug, r.id, token);
 }
 
 // Retour : on revient en arrière dans l'app si possible, sinon vers la page parente
@@ -525,7 +1095,7 @@ window.addEventListener('hashchange', () => { depth++; navigate(); });
 $('back').onclick = () => {
   if (depth > 0) { depth -= 2; history.back(); return; }
   const r = route();
-  location.hash = r.name === 'team' ? `#/league/${r.slug}/${leagueBy(r.slug)?.cup ? 'teams' : 'table'}` : '#/leagues';
+  location.hash = r.name === 'team' ? `#/league/${r.slug}/${leagueBy(r.slug)?.cup ? 'teams' : 'table'}` : r.name === 'match' ? '#/' : '#/leagues';
 };
 
 $('refresh').onclick = () => {
@@ -551,6 +1121,7 @@ $('chips').onclick = e => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (route().name === 'matches') loadDay();
+  else if (route().name === 'match' && matchState.data?.state === 'in') navigate();
 });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
