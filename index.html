@@ -46,6 +46,11 @@
   .chip { flex: none; background: var(--card); color: var(--muted); border: none; border-radius: 20px;
     padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .chip.active { background: var(--accent); color: #fff; }
+  .chip.live { color: #fca5a5; }
+  .chip.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--live); margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
+  .chip.live.active { background: var(--live); color: #fff; }
+  .chip.live.active::before { background: #fff; }
   .chip .n { opacity: .7; font-weight: 500; margin-left: 4px; }
 
   main { padding: 6px 16px; }
@@ -142,7 +147,7 @@
     <button class="icon-btn" id="refresh" title="Actualiser">⟳</button>
   </div>
   <div id="matchBar">
-    <div class="datebar">
+    <div class="datebar" id="datebar">
       <button class="icon-btn" id="prev" aria-label="Jour précédent">‹</button>
       <div class="label" id="dateLabel"></div>
       <input type="date" id="datePick">
@@ -157,7 +162,6 @@
 
 <nav>
   <a href="#/" id="nav-matches"><span>📅</span>Matchs</a>
-  <a href="#/live" id="nav-live"><span class="livedot">🔴</span>En direct<b class="hidden" id="liveCount"></b></a>
   <a href="#/leagues" id="nav-leagues"><span>🏆</span>Championnats</a>
 </nav>
 
@@ -290,6 +294,7 @@ function scheduleRefresh() {
 }
 
 async function loadDay(force) {
+  if (filter === 'Live') return loadLive(force);
   const key = ymd(day);
   const fresh = dayData.key === key && Date.now() - dayData.fetchedAt < refreshMs();
   if (fresh && !force) { scheduleRefresh(); return renderMatches(); }
@@ -309,6 +314,17 @@ async function loadDay(force) {
   scheduleRefresh();
 }
 
+// Filtres : « Live » (tous les matchs en cours) puis les sports de la journée affichée
+let liveN = 0;
+function renderChips() {
+  $('datebar').classList.toggle('hidden', filter === 'Live');
+  const count = g => LEAGUES.filter(l => g === 'Tout' || l.group === g).reduce((n, l) => n + (dayData.games[l.slug]?.length || 0), 0);
+  $('chips').innerHTML = ['Live', ...GROUPS].map(g => {
+    const n = g === 'Live' ? liveN : count(g);
+    return `<button class="chip ${g === 'Live' ? 'live' : ''} ${g === filter ? 'active' : ''}" data-g="${g}">${g}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+  }).join('');
+}
+
 function renderMatches(loading) {
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const diff = Math.round((day - today) / 864e5);
@@ -317,11 +333,7 @@ function renderMatches(loading) {
   $('dateLabel').innerHTML = rel ? `${rel}<small>${full}</small>` : full;
   $('datePick').value = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 
-  const count = g => LEAGUES.filter(l => g === 'Tout' || l.group === g).reduce((n, l) => n + (dayData.games[l.slug]?.length || 0), 0);
-  $('chips').innerHTML = GROUPS.map(g => {
-    const n = count(g);
-    return `<button class="chip ${g === filter ? 'active' : ''}" data-g="${g}">${g}${n ? `<span class="n">${n}</span>` : ''}</button>`;
-  }).join('');
+  renderChips();
 
   if (loading) { $('view').innerHTML = skeleton(5); $('foot').textContent = ''; return; }
   const leagues = LEAGUES.filter(l => (filter === 'Tout' || l.group === filter) && dayData.games[l.slug]?.length);
@@ -440,15 +452,18 @@ function frSummary(s) {
 
 // ============ Vue : tous les matchs en direct ============
 let liveTimerAll = null;
-function setLiveCount(n) { const b = $('liveCount'); b.textContent = n; b.classList.toggle('hidden', !n); }
+const onLive = () => route().name === 'matches' && filter === 'Live';
+function setLiveCount(n) { if (n !== liveN) { liveN = n; if (route().name === 'matches') renderChips(); } }
 async function loadLive(force) {
-  clearTimeout(liveTimerAll);
-  if (route().name !== 'live') return;
+  clearTimeout(liveTimerAll); clearTimeout(liveTimer);
+  if (!onLive()) return;
+  renderChips();
+  if (!$('view').querySelector('.liveHead, .msg')) $('view').innerHTML = skeleton(4);
   spin(true);
   let d;
   try { d = await api({ action: 'live', ...(force ? { refresh: 1 } : {}) }); }
   catch { d = { error: true, live: [], soon: [] }; }
-  if (route().name !== 'live') return;
+  if (!onLive()) return;
   spin(false);
   const live = (d.live || []).map(toGame), soon = (d.soon || []).map(toGame);
   setLiveCount(live.length);
@@ -480,7 +495,6 @@ function pageApi(params, maxAgeMs) {
 function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 'leagues') return { name: 'leagues' };
-  if (p[0] === 'live') return { name: 'live' };
   if (p[0] === 'league' && p[1]) return { name: 'league', slug: p[1], tab: p[2] === 'teams' ? 'teams' : 'table' };
   if (p[0] === 'team' && p[1] && p[2]) return { name: 'team', slug: p[1], id: p[2] };
   return { name: 'matches' };
@@ -492,15 +506,13 @@ function navigate() {
   const r = route(), token = ++navToken;
   spin(false);
   $('matchBar').classList.toggle('hidden', r.name !== 'matches');
-  $('back').classList.toggle('hidden', ['matches', 'leagues', 'live'].includes(r.name));
+  $('back').classList.toggle('hidden', r.name === 'matches' || r.name === 'leagues');
   $('refresh').classList.toggle('hidden', r.name === 'leagues');
   $('nav-matches').classList.toggle('active', r.name === 'matches');
-  $('nav-live').classList.toggle('active', r.name === 'live');
-  $('nav-leagues').classList.toggle('active', r.name !== 'matches' && r.name !== 'live');
+  $('nav-leagues').classList.toggle('active', r.name !== 'matches');
   $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN via Supabase';
   window.scrollTo(0, 0);
   if (r.name === 'matches') { setTitle('Matchs'); loadDay(); }
-  else if (r.name === 'live') { setTitle('En direct'); $('view').innerHTML = skeleton(4); loadLive(); }
   else if (r.name === 'leagues') { setTitle('Championnats'); renderLeagues(); }
   else if (r.name === 'league') renderLeague(r.slug, r.tab, token);
   else renderTeam(r.slug, r.id, token);
@@ -518,7 +530,6 @@ $('back').onclick = () => {
 $('refresh').onclick = () => {
   const r = route();
   if (r.name === 'matches') return loadDay(true);
-  if (r.name === 'live') return loadLive(true);
   // Recharge la page affichée en demandant au serveur de relire ESPN
   forceRefresh = true;
   navigate();
@@ -529,16 +540,20 @@ $('dateLabel').onclick = () => { const p = $('datePick'); p.showPicker ? p.showP
 $('datePick').onchange = e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-'); day = new Date(y, m - 1, d, 12); loadDay(); };
 $('chips').onclick = e => {
   const b = e.target.closest('.chip'); if (!b) return;
+  const was = filter;
   filter = b.dataset.g; localStorage.setItem('score-filter', filter);
-  renderMatches(); window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
+  if (filter === 'Live') { if (was !== 'Live') $('view').innerHTML = skeleton(4); return loadLive(); }
+  clearTimeout(liveTimerAll);
+  if (was === 'Live') loadDay(); else renderMatches();
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (route().name === 'matches') loadDay();
-  if (route().name === 'live') loadLive();
 });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+if (location.hash === '#/live') { filter = 'Live'; history.replaceState(null, '', '#/'); } // ancien lien
 navigate();
 </script>
 </body>
