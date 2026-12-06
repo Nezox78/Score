@@ -157,9 +157,10 @@
 </nav>
 
 <script>
-// ============ Données : API publique d'ESPN (sans clé) ============
-const SITE = 'https://site.api.espn.com/apis/site/v2/sports/';
-const STANDINGS = 'https://site.api.espn.com/apis/v2/sports/';
+// ============ Données : backend Supabase ============
+// La fonction Edge "scores" lit ESPN, range les données dans la base Supabase et les renvoie ici.
+const API = 'https://gwrfiofnxpxqhtdwpeci.supabase.co/functions/v1/scores';
+const api = (params, maxAgeMs) => getJSON(`${API}?${new URLSearchParams(params)}`, maxAgeMs);
 
 // cup: true = coupe (pas de liste d'équipes / classement unique)
 const LEAGUES = [
@@ -182,7 +183,7 @@ const LEAGUES = [
 ];
 const GROUPS = ['Tout', 'Foot', 'NBA', 'NFL', 'NHL', 'MLB'];
 
-// Colonnes du classement par sport : [titre, noms possibles de la statistique ESPN]
+// Colonnes du classement par sport : [titre, noms possibles de la statistique stockée]
 const COLUMNS = {
   soccer:     [['MJ', 'gamesPlayed'], ['G', 'wins'], ['N', 'ties'], ['P', 'losses'], ['Diff', 'pointDifferential', 'goalDifferential'], ['Pts', 'points']],
   basketball: [['V', 'wins'], ['D', 'losses'], ['%', 'winPercent'], ['Écart', 'gamesBehind']],
@@ -194,19 +195,17 @@ const COLUMNS = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
-const ymd = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hhmm = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const shortDate = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const leagueBy = slug => LEAGUES.find(l => l.slug === slug);
-const logoOf = t => t?.logo || t?.logos?.[0]?.href || '';
 const img = (src, cls = 'logo') => src
   ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph></div>'">`
   : '<div class="ph"></div>';
-const scoreOf = s => (s && typeof s === 'object') ? (s.displayValue ?? s.value ?? '') : (s ?? '');
 
 // Requête JSON avec cache local (sert aussi hors ligne)
 async function getJSON(url, maxAgeMs = 0) {
-  const key = 'score-cache:' + url;
+  const key = 'score-cache:' + url.replace(/&refresh=1/, ''); // même entrée de cache, actualisation forcée ou non
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(key)); } catch {}
   if (cached && Date.now() - cached.t < maxAgeMs) return cached.d;
@@ -227,35 +226,27 @@ function pruneCache() { // stockage plein : on supprime les plus anciennes entr�
       .sort((a, b) => a[1] - b[1]).slice(0, Math.ceil(keys.length / 2)).forEach(([k]) => localStorage.removeItem(k));
 }
 
-// Transforme un match ESPN (tableau de scores ou calendrier d'équipe) en objet simple
-function parseEvent(ev, homeFirst) {
-  const comp = ev.competitions?.[0] || {};
-  const st = comp.status?.type || ev.status?.type || {};
-  const teams = (comp.competitors || []).slice()
-    // Foot : domicile d'abord (usage européen) ; sports US : extérieur d'abord
-    .sort((a, b) => ((a.homeAway === 'home') - (b.homeAway === 'home')) * (homeFirst ? -1 : 1))
-    .map(c => ({
-      id: c.team?.id || c.id,
-      name: c.team?.shortDisplayName || c.team?.displayName || '?',
-      logo: logoOf(c.team),
-      score: scoreOf(c.score),
-      winner: c.winner === true,
-      record: c.records?.[0]?.summary || c.record?.[0]?.displayValue || '',
-    }));
+// Transforme une ligne de la table des matchs en objet d'affichage
+function toGame(r) {
+  const side = p => ({
+    id: r[p + '_id'], name: (r[p + '_name'] || '?').trim(), logo: r[p + '_logo'] || '',
+    score: r[p + '_score'] ?? '', winner: r[p + '_winner'] === true, record: r[p + '_record'] || '',
+  });
+  // Foot : domicile d'abord (usage européen) ; sports US : extérieur d'abord
+  const soccer = leagueBy(r.league)?.sport === 'soccer';
   return {
-    id: ev.id, date: ev.date, state: st.state || (st.completed ? 'post' : 'pre'),
-    detail: st.shortDetail || st.detail || st.description || '',
-    teams, venue: comp.venue?.fullName || '',
+    id: r.id, league: r.league, date: r.start_time, state: r.state || 'pre', detail: r.detail || '',
+    venue: r.venue || '', teams: soccer ? [side('home'), side('away')] : [side('away'), side('home')],
   };
 }
 
 // ============ Rendu d'un match ============
-function gameHTML(g, lg, opts = {}) {
+function gameHTML(g, opts = {}) {
   const done = g.state === 'post';
   const showScore = g.state !== 'pre';
   const hasWinner = g.teams.some(t => t.winner);
   const teams = g.teams.map(t => `
-    <a class="team ${done && hasWinner && !t.winner ? 'lost' : ''}" href="#/team/${lg.slug}/${esc(t.id)}">
+    <a class="team ${done && hasWinner && !t.winner ? 'lost' : ''}" href="#/team/${esc(g.league)}/${esc(t.id)}">
       ${img(t.logo)}
       <div class="tn">${esc(t.name)}${t.record && !opts.noRecord ? `<span class="rec">${esc(t.record)}</span>` : ''}</div>
       <div class="sc">${showScore ? esc(t.score) : ''}</div>
@@ -287,14 +278,15 @@ async function loadDay(force) {
   if (fresh && !force) return renderMatches();
   if (dayData.key !== key) { dayData = { key, at: 0, games: {}, failed: [] }; renderMatches(true); }
   spin(true);
-  const failed = [];
-  const results = await Promise.all(LEAGUES.map(lg =>
-    getJSON(`${SITE}${lg.sport}/${lg.slug}/scoreboard?dates=${key}`)
-      .then(d => (d.events || []).map(e => parseEvent(e, lg.sport === 'soccer')))
-      .catch(() => { failed.push(lg.name); return []; })));
+  let d;
+  try { d = await api({ action: 'day', date: key, ...(force ? { refresh: 1 } : {}) }); }
+  catch { d = { error: true, matches: [] }; }
   if (key !== ymd(day)) return; // l'utilisateur a changé de jour entre-temps
   spin(false);
-  dayData = { key, at: Date.now(), failed, games: Object.fromEntries(LEAGUES.map((lg, i) => [lg.slug, results[i]])) };
+  const games = {};
+  (d.matches || []).forEach(r => (games[r.league] ||= []).push(toGame(r)));
+  const failed = d.error ? ['tous les championnats'] : (d.failed || []);
+  dayData = { key, at: d.syncedAt ? Date.parse(d.syncedAt) : Date.now(), failed, games };
   if (route().name === 'matches') renderMatches();
   clearTimeout(liveTimer);
   // Matchs en cours : actualisation automatique toutes les 60 s
@@ -326,10 +318,10 @@ function renderMatches(loading) {
     html += leagues.map(l => `
       <div class="section"><span class="flag">${l.flag}</span>${esc(l.name)}${l.cup ? '' : `<a href="#/league/${l.slug}/table">Classement ›</a>`}</div>
       ${dayData.games[l.slug].slice().sort((a, b) => order[a.state] - order[b.state] || new Date(a.date) - new Date(b.date))
-          .map(g => gameHTML(g, l)).join('')}`).join('');
+          .map(g => gameHTML(g)).join('')}`).join('');
   }
   $('view').innerHTML = html;
-  $('foot').textContent = dayData.at ? 'Mis à jour à ' + hhmm(new Date(dayData.at)) + ' · Données ESPN' : '';
+  $('foot').textContent = dayData.at ? 'Mis à jour à ' + hhmm(new Date(dayData.at)) + ' · Données ESPN via Supabase' : '';
 }
 
 // ============ Vue : liste des championnats ============
@@ -345,24 +337,6 @@ function renderLeagues() {
 }
 
 // ============ Vue : un championnat (classement / équipes) ============
-function standingsGroups(node) { // le classement peut être découpé (conférences, divisions…)
-  const out = [];
-  if (node.standings?.entries?.length) out.push({ name: node.name || '', entries: node.standings.entries });
-  (node.children || []).forEach(c => out.push(...standingsGroups(c)));
-  return out;
-}
-const stat = (entry, names) => entry.stats?.find(s => names.includes(s.name) || names.includes(s.type));
-const statNum = (entry, ...names) => { const s = stat(entry, names); return s ? Number(s.value) : NaN; };
-
-function sortEntries(entries, sport) {
-  const rank = e => statNum(e, 'rank');
-  if (entries.every(e => rank(e) > 0)) return entries.slice().sort((a, b) => rank(a) - rank(b));
-  const seed = e => statNum(e, 'playoffSeed');
-  if (entries.every(e => seed(e) > 0)) return entries.slice().sort((a, b) => seed(a) - seed(b));
-  const key = sport === 'soccer' || sport === 'hockey' ? 'points' : 'winPercent';
-  return entries.slice().sort((a, b) => (statNum(b, key) || 0) - (statNum(a, key) || 0));
-}
-
 async function renderLeague(slug, tab, token) {
   const lg = leagueBy(slug);
   if (!lg) return location.replace('#/leagues');
@@ -374,20 +348,20 @@ async function renderLeague(slug, tab, token) {
 
   if (tab === 'table' && !lg.cup) {
     try {
-      const d = await getJSON(`${STANDINGS}${lg.sport}/${slug}/standings`, 15 * 60000);
+      const d = await pageApi({ action: 'standings', league: slug }, 5 * 60000);
       if (token !== navToken) return;
       const cols = COLUMNS[lg.sport];
-      const groups = standingsGroups(d);
+      const groups = d.groups || [];
       if (!groups.length) throw new Error('vide');
       $('view').innerHTML = seg + groups.map(gr => `
         ${groups.length > 1 || gr.name ? `<div class="section">${esc(gr.name)}</div>` : ''}
         <div class="tablewrap"><table>
           <tr><th>#</th><th style="text-align:left">Équipe</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>
-          ${sortEntries(gr.entries, lg.sport).map((e, i) => `<tr>
-            <td>${i + 1}</td>
-            <td class="tm"><a href="#/team/${slug}/${esc(e.team?.id)}">${img(logoOf(e.team))}<span>${esc(e.team?.shortDisplayName || e.team?.displayName)}</span></a></td>
-            ${cols.map((c, j) => { const s = stat(e, c.slice(1));
-              return `<td class="${j === cols.length - 1 ? 'pts' : ''}">${esc(s ? (s.displayValue ?? s.value) : '–')}</td>`; }).join('')}
+          ${gr.rows.map(e => `<tr>
+            <td>${e.position}</td>
+            <td class="tm"><a href="#/team/${slug}/${esc(e.team_id)}">${img(e.logo)}<span>${esc(e.team_name)}</span></a></td>
+            ${cols.map((c, j) => { const v = c.slice(1).map(n => e.stats?.[n]).find(x => x != null && x !== '');
+              return `<td class="${j === cols.length - 1 ? 'pts' : ''}">${esc(v ?? '–')}</td>`; }).join('')}
           </tr>`).join('')}
         </table></div>`).join('');
     } catch {
@@ -395,13 +369,13 @@ async function renderLeague(slug, tab, token) {
     }
   } else {
     try {
-      const d = await getJSON(`${SITE}${lg.sport}/${slug}/teams`, 24 * 3600000);
+      const d = await pageApi({ action: 'teams', league: slug }, 6 * 3600000);
       if (token !== navToken) return;
-      const teams = (d.sports?.[0]?.leagues?.[0]?.teams || []).map(t => t.team)
-        .sort((a, b) => (a.shortDisplayName || a.displayName || '').localeCompare(b.shortDisplayName || b.displayName || '', 'fr'));
+      const teams = (d.teams || []).map(t => ({ ...t, label: (t.short_name || t.name || '').trim() }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
       $('view').innerHTML = seg + (teams.length
         ? `<div class="section">${teams.length} équipes</div><div class="grid">${teams.map(t => `
-            <a class="tcard" href="#/team/${slug}/${esc(t.id)}">${img(logoOf(t))}<span>${esc(t.shortDisplayName || t.displayName)}</span></a>`).join('')}</div>`
+            <a class="tcard" href="#/team/${slug}/${esc(t.id)}">${img(t.logo)}<span>${esc(t.label)}</span></a>`).join('')}</div>`
         : `<div class="msg"><div class="big">🤷</div>Aucune équipe trouvée.</div>`);
     } catch {
       if (token === navToken) $('view').innerHTML = seg + errorBox('Liste des équipes indisponible. Vérifiez votre connexion.');
@@ -415,19 +389,12 @@ async function renderTeam(slug, id, token) {
   if (!lg) return location.replace('#/leagues');
   setTitle(lg.name);
   $('view').innerHTML = skeleton(5);
-  const base = `${SITE}${lg.sport}/${slug}/teams/${encodeURIComponent(id)}`;
   try {
-    // Au foot, ESPN sépare résultats et matchs à venir (fixture=true)
-    const reqs = [getJSON(`${base}/schedule`, 5 * 60000)];
-    if (lg.sport === 'soccer') reqs.push(getJSON(`${base}/schedule?fixture=true`, 5 * 60000).catch(() => ({})));
-    const [main, fixtures = {}] = await Promise.all(reqs);
+    const d = await pageApi({ action: 'team', league: slug, id }, 2 * 60000);
     if (token !== navToken) return;
-    const team = main.team || {};
-    setTitle(team.displayName || lg.name, logoOf(team));
-    const seen = new Set(), games = [];
-    [...(main.events || []), ...(fixtures.events || [])].forEach(e => {
-      if (seen.has(e.id)) return; seen.add(e.id); games.push(parseEvent(e, lg.sport === 'soccer'));
-    });
+    const team = d.team || {};
+    setTitle(team.name || lg.name, team.logo);
+    const games = (d.matches || []).map(toGame);
     const live = games.filter(g => g.state === 'in');
     const past = games.filter(g => g.state === 'post').sort((a, b) => new Date(b.date) - new Date(a.date));
     const next = games.filter(g => g.state === 'pre').sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, 10);
@@ -435,14 +402,14 @@ async function renderTeam(slug, id, token) {
       const me = g.teams.find(t => String(t.id) === String(id));
       return !g.teams.some(t => t.winner) ? 'N' : me?.winner ? 'V' : 'D';
     });
-    const opts = { showDate: true, forTeam: id, noRecord: true };
+    const opts = g => ({ showDate: true, forTeam: id, noRecord: true, leagueName: leagueBy(g.league)?.name });
     let html = '';
-    if (team.recordSummary || team.standingSummary || form.length) html += `<div class="game" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div style="font-size:13px;color:var(--muted)">${esc(team.standingSummary || '')}${team.recordSummary ? `<br>Bilan : ${esc(team.recordSummary)}` : ''}</div>
+    if (team.record_summary || team.standing_summary || form.length) html += `<div class="game" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div style="font-size:13px;color:var(--muted)">${esc(frSummary(team.standing_summary))}${team.record_summary ? `<br>Bilan (V-N-D) : ${esc(team.record_summary)}` : ''}</div>
         <div style="white-space:nowrap">${form.slice().reverse().map(r => `<span class="badge ${r}">${r}</span>`).join('')}</div></div>`;
-    if (live.length) html += `<div class="section">🔴 En direct</div>` + live.map(g => gameHTML(g, lg, opts)).join('');
-    if (next.length) html += `<div class="section">Prochains matchs</div>` + next.map(g => gameHTML(g, lg, opts)).join('');
-    if (past.length) html += `<div class="section">Derniers résultats</div>` + past.map(g => gameHTML(g, lg, opts)).join('');
+    if (live.length) html += `<div class="section">🔴 En direct</div>` + live.map(g => gameHTML(g, opts(g))).join('');
+    if (next.length) html += `<div class="section">Prochains matchs</div>` + next.map(g => gameHTML(g, opts(g))).join('');
+    if (past.length) html += `<div class="section">Derniers résultats</div>` + past.map(g => gameHTML(g, opts(g))).join('');
     if (!games.length) html += `<div class="msg"><div class="big">🗓️</div>Aucun match trouvé pour cette équipe.</div>`;
     $('view').innerHTML = html;
   } catch {
@@ -450,8 +417,20 @@ async function renderTeam(slug, id, token) {
   }
 }
 
+// « 1st in French Ligue 1 » -> « 1er en Ligue 1 »
+function frSummary(s) {
+  if (!s) return '';
+  return s.replace(/^(\d+)(st|nd|rd|th) in (.+)$/, (_, n, __, comp) => `${n}${n === '1' ? 'er' : 'e'} en ${comp.replace(/^(French|English|Spanish|Italian|German|Dutch|Portuguese) /, '')}`);
+}
+
 // ============ Navigation (#/ , #/leagues , #/league/<slug>/<onglet> , #/team/<slug>/<id>) ============
 let navToken = 0;
+let forceRefresh = false; // posé par le bouton ⟳, consommé par la prochaine requête de page
+// Requête d'une page : après ⟳, on ignore le cache local et le serveur relit ESPN
+function pageApi(params, maxAgeMs) {
+  const force = forceRefresh; forceRefresh = false;
+  return api(force ? { ...params, refresh: 1 } : params, force ? 0 : maxAgeMs);
+}
 function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 'leagues') return { name: 'leagues' };
@@ -470,7 +449,7 @@ function navigate() {
   $('refresh').classList.toggle('hidden', r.name === 'leagues');
   $('nav-matches').classList.toggle('active', r.name === 'matches');
   $('nav-leagues').classList.toggle('active', r.name !== 'matches');
-  $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN';
+  $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN via Supabase';
   window.scrollTo(0, 0);
   if (r.name === 'matches') { setTitle('Matchs'); loadDay(); }
   else if (r.name === 'leagues') { setTitle('Championnats'); renderLeagues(); }
@@ -490,9 +469,8 @@ $('back').onclick = () => {
 $('refresh').onclick = () => {
   const r = route();
   if (r.name === 'matches') return loadDay(true);
-  // Vide le cache de la page affichée puis recharge
-  Object.keys(localStorage).filter(k => k.startsWith('score-cache:') && (k.includes(`/${r.slug}/standings`) || k.includes(`/${r.slug}/teams`)))
-    .forEach(k => localStorage.removeItem(k));
+  // Recharge la page affichée en demandant au serveur de relire ESPN
+  forceRefresh = true;
   navigate();
 };
 $('prev').onclick = () => { day.setDate(day.getDate() - 1); loadDay(); };

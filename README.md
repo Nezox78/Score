@@ -4,7 +4,16 @@ Application mobile (PWA) qui affiche les résultats sportifs du jour :
 foot (Ligue 1, Ligue 2, Premier League, Championship, LaLiga, Serie A, Bundesliga, Eredivisie,
 Liga Portugal, Ligue des champions, Ligue Europa, Conference League), NBA, NFL, NHL et MLB.
 
-100 % HTML/CSS/JavaScript, sans serveur ni clé d'API : les scores viennent de l'API publique d'ESPN.
+Front-end 100 % HTML/CSS/JavaScript ; back-end Supabase.
+
+## Architecture
+- **`index.html`** : l'app. Elle interroge uniquement la fonction Supabase `scores`.
+- **`supabase/functions/scores`** : fonction Edge qui lit les données d'ESPN (scores, classements, équipes,
+  calendriers) et les range dans la base Supabase (schéma privé `score`), puis renvoie ce qui est stocké.
+  Elle ne relit ESPN que si les données stockées sont trop anciennes.
+- **`supabase/schema.sql`** : tables (`matches`, `teams`, `standings`, `sync_log`) et tâches planifiées :
+  scores du jour toutes les 15 min, résultats définitifs à 23h55 (heure de Paris), puis la veille à 7h et 10h
+  (pour les matchs américains de la nuit).
 
 ## Fonctionnalités
 - Onglet **Championnats** : classement complet et liste de toutes les équipes de chaque championnat
