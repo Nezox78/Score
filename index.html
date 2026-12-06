@@ -127,6 +127,10 @@
     display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600; }
   nav a span { font-size: 22px; }
   nav a.active { color: var(--accent); }
+  nav a { position: relative; }
+  nav a b { position: absolute; top: 4px; left: 50%; margin-left: 8px; background: var(--live); color: #fff; font-size: 10px;
+    min-width: 17px; height: 17px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
+  .liveHead { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
@@ -153,6 +157,7 @@
 
 <nav>
   <a href="#/" id="nav-matches"><span>📅</span>Matchs</a>
+  <a href="#/live" id="nav-live"><span class="livedot">🔴</span>En direct<b class="hidden" id="liveCount"></b></a>
   <a href="#/leagues" id="nav-leagues"><span>🏆</span>Championnats</a>
 </nav>
 
@@ -251,7 +256,7 @@ function gameHTML(g, opts = {}) {
       <div class="tn">${esc(t.name)}${t.record && !opts.noRecord ? `<span class="rec">${esc(t.record)}</span>` : ''}</div>
       <div class="sc">${showScore ? esc(t.score) : ''}</div>
     </a>`).join('');
-  let status = done ? 'Terminé' : g.state === 'in' ? esc(g.detail || 'En direct') : hhmm(g.date);
+  let status = done ? 'Terminé' : g.state === 'in' ? esc(({ HT: 'Mi-temps', 'Halftime': 'Mi-temps' })[g.detail] || g.detail || 'En direct') : hhmm(g.date);
   if (opts.showDate && g.state !== 'in') status = shortDate(g.date) + (done ? '' : ' · ' + hhmm(g.date));
   let badge = '';
   if (opts.forTeam && done) {
@@ -298,6 +303,7 @@ async function loadDay(force) {
   const games = {};
   (d.matches || []).forEach(r => (games[r.league] ||= []).push(toGame(r)));
   const failed = d.error ? ['tous les championnats'] : (d.failed || []);
+  if (key === ymd(new Date())) setLiveCount((d.matches || []).filter(r => r.state === 'in').length);
   dayData = { key, at: d.syncedAt ? Date.parse(d.syncedAt) : Date.now(), fetchedAt: Date.now(), failed, games };
   if (route().name === 'matches') renderMatches();
   scheduleRefresh();
@@ -432,6 +438,37 @@ function frSummary(s) {
   return s.replace(/^(\d+)(st|nd|rd|th) in (.+)$/, (_, n, __, comp) => `${n}${n === '1' ? 'er' : 'e'} en ${comp.replace(/^(French|English|Spanish|Italian|German|Dutch|Portuguese) /, '')}`);
 }
 
+// ============ Vue : tous les matchs en direct ============
+let liveTimerAll = null;
+function setLiveCount(n) { const b = $('liveCount'); b.textContent = n; b.classList.toggle('hidden', !n); }
+async function loadLive(force) {
+  clearTimeout(liveTimerAll);
+  if (route().name !== 'live') return;
+  spin(true);
+  let d;
+  try { d = await api({ action: 'live', ...(force ? { refresh: 1 } : {}) }); }
+  catch { d = { error: true, live: [], soon: [] }; }
+  if (route().name !== 'live') return;
+  spin(false);
+  const live = (d.live || []).map(toGame), soon = (d.soon || []).map(toGame);
+  setLiveCount(live.length);
+  let html = d.error ? errorBox('Impossible de charger les matchs en direct. Vérifiez votre connexion.') : '';
+  if (live.length) {
+    html += `<div class="liveHead"><span class="status in">${live.length} match${live.length > 1 ? 's' : ''} en cours</span></div>`;
+    html += LEAGUES.filter(l => live.some(g => g.league === l.slug)).map(l => `
+      <div class="section"><span class="flag">${l.flag}</span>${esc(l.name)}</div>
+      ${live.filter(g => g.league === l.slug).map(g => gameHTML(g)).join('')}`).join('');
+  } else if (!d.error) {
+    html += `<div class="msg" style="margin-top:8vh"><div class="big">😴</div>Aucun match en cours pour le moment.</div>`;
+  }
+  if (soon.length) html += `<div class="section">⏱️ Prochains coups d'envoi</div>` +
+    soon.map(g => gameHTML(g, { showDate: true, leagueName: leagueBy(g.league)?.name })).join('');
+  $('view').innerHTML = html;
+  $('foot').textContent = (d.syncedAt ? 'Mis à jour à ' + new Date(d.syncedAt).toLocaleTimeString('fr-FR') + ' · ' : '') +
+    'Actualisation automatique toutes les 30 s · Données ESPN';
+  liveTimerAll = setTimeout(() => !document.hidden && loadLive(), LIVE_MS);
+}
+
 // ============ Navigation (#/ , #/leagues , #/league/<slug>/<onglet> , #/team/<slug>/<id>) ============
 let navToken = 0;
 let forceRefresh = false; // posé par le bouton ⟳, consommé par la prochaine requête de page
@@ -443,6 +480,7 @@ function pageApi(params, maxAgeMs) {
 function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 'leagues') return { name: 'leagues' };
+  if (p[0] === 'live') return { name: 'live' };
   if (p[0] === 'league' && p[1]) return { name: 'league', slug: p[1], tab: p[2] === 'teams' ? 'teams' : 'table' };
   if (p[0] === 'team' && p[1] && p[2]) return { name: 'team', slug: p[1], id: p[2] };
   return { name: 'matches' };
@@ -454,13 +492,15 @@ function navigate() {
   const r = route(), token = ++navToken;
   spin(false);
   $('matchBar').classList.toggle('hidden', r.name !== 'matches');
-  $('back').classList.toggle('hidden', r.name === 'matches' || r.name === 'leagues');
+  $('back').classList.toggle('hidden', ['matches', 'leagues', 'live'].includes(r.name));
   $('refresh').classList.toggle('hidden', r.name === 'leagues');
   $('nav-matches').classList.toggle('active', r.name === 'matches');
-  $('nav-leagues').classList.toggle('active', r.name !== 'matches');
+  $('nav-live').classList.toggle('active', r.name === 'live');
+  $('nav-leagues').classList.toggle('active', r.name !== 'matches' && r.name !== 'live');
   $('foot').textContent = r.name === 'matches' ? $('foot').textContent : 'Données ESPN via Supabase';
   window.scrollTo(0, 0);
   if (r.name === 'matches') { setTitle('Matchs'); loadDay(); }
+  else if (r.name === 'live') { setTitle('En direct'); $('view').innerHTML = skeleton(4); loadLive(); }
   else if (r.name === 'leagues') { setTitle('Championnats'); renderLeagues(); }
   else if (r.name === 'league') renderLeague(r.slug, r.tab, token);
   else renderTeam(r.slug, r.id, token);
@@ -478,6 +518,7 @@ $('back').onclick = () => {
 $('refresh').onclick = () => {
   const r = route();
   if (r.name === 'matches') return loadDay(true);
+  if (r.name === 'live') return loadLive(true);
   // Recharge la page affichée en demandant au serveur de relire ESPN
   forceRefresh = true;
   navigate();
@@ -491,7 +532,11 @@ $('chips').onclick = e => {
   filter = b.dataset.g; localStorage.setItem('score-filter', filter);
   renderMatches(); window.scrollTo(0, 0);
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && route().name === 'matches') loadDay(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (route().name === 'matches') loadDay();
+  if (route().name === 'live') loadLive();
+});
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 navigate();

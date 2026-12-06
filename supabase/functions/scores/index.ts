@@ -240,6 +240,24 @@ Deno.serve(async (req) => {
                                where key = ${'day:' + date} or key like ${'live:' + date + ':%'}`;
       return json({ date, syncedAt: last?.t ?? null, failed, matches });
     }
+    if (action === 'live') {
+      // Tous les matchs en cours, tous championnats confondus. La tâche planifiée les relit toutes les 30 s ;
+      // on relance ici la même relecture ciblée (au plus une toutes les 20 s par championnat) au cas où.
+      const groups = await sql`select day::text as day, array_agg(distinct league) as leagues from score.matches
+        where start_time > now() - interval '6 hours'
+          and (state = 'in' or (state = 'pre' and start_time between now() - interval '30 minutes' and now() + interval '2 minutes'))
+        group by day`;
+      const failed: string[] = [];
+      await Promise.all(groups.flatMap((g: Any) => (g.leagues as string[]).filter(l => LEAGUES[l])
+        .map(l => syncIfStale(`live:${g.day}:${l}`, 20, () => syncDay(g.day, failed, [l])))));
+      const live = await sql.unsafe(`select ${MATCH_FIELDS} from score.matches
+        where state = 'in' and start_time > now() - interval '6 hours' order by start_time, id`);
+      const soon = await sql.unsafe(`select ${MATCH_FIELDS} from score.matches
+        where state = 'pre' and start_time between now() - interval '30 minutes' and now() + interval '24 hours'
+        order by start_time, id limit 8`);
+      const [last] = await sql`select max(synced_at) as t from score.sync_log where key like 'live:%' or key like 'day:%'`;
+      return json({ syncedAt: last?.t ?? null, failed, live, soon });
+    }
     if (action === 'standings') {
       if (!LEAGUES[league] || LEAGUES[league].cup) return json({ error: 'championnat invalide' }, 400);
       await syncIfStale(`standings:${league}`, 1800, () => syncStandings(league), force);
